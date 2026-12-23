@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { audio } from '../engine/audioEngine';
 import type { Progress } from '../engine/progress';
+import type { Routine } from '../engine/routine';
 import { addProfile, loadStore, removeProfile, saveStore, type Profile, type ProfileStore } from '../lib/profiles';
 
 export function useProfiles() {
@@ -29,6 +30,10 @@ export function useProfiles() {
     updateProgress: (update: (progress: Progress) => Progress) =>
       updateActive(p => ({ ...p, progress: update(p.progress) })),
     setReadAloud: (readAloud: boolean) => updateActive(p => ({ ...p, readAloud })),
+    setRoutine: (id: string, routine: Routine) => setStore(prev => ({
+      ...prev,
+      profiles: prev.profiles.map(p => (p.id === id ? { ...p, routine } : p)),
+    })),
     setMuted: (muted: boolean) => setStore(prev => ({ ...prev, muted })),
     replaceStore: setStore,
     create: (name: string, avatar: string) => setStore(prev => addProfile(prev, name, avatar)),

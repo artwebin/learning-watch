@@ -575,19 +575,30 @@ body {
   line-height: 1.15;
 }
 
+.with-part { display: block; }
+.with-part .task-time { display: inline-block; }
+
+.task-part {
+  font-size: 0.7em;
+  white-space: nowrap;
+}
+
 .options-words .option-btn {
   font-size: 1.5rem;
   line-height: 1.2;
 }
 
-.phase-badge.review {
+.phase-badge.review { /* also a task from the child's day */
   background: white;
   color: var(--text-dark);
 }
 
 .unlock-progress {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1.25rem;
   margin-top: 1rem;
-  text-align: center;
   font-weight: 800;
 }
 
@@ -903,6 +914,111 @@ body {
   font-size: 1rem;
 }
 
+/* --- Rewards --- */
+.new-stickers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.new-sticker {
+  display: block;
+  width: 8rem;
+  margin: 0 auto 0.5rem;
+  border: 6px solid white;
+  border-radius: 1.5rem;
+  background: #FFF7D6;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  font-size: 5rem;
+  line-height: 7.25rem;
+  animation: popIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.panel-body h4 { margin-bottom: 0.5rem; }
+
+.panel-body .sticker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+
+.panel-body .sticker {
+  position: relative; /* keeps the hidden text inside the scrolling panel */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 88px;
+  margin: 0;
+  padding: 0.4rem 0.2rem;
+  border: 2px dashed #cbd5e1;
+  border-radius: 16px;
+  color: #64748b;
+  text-align: center;
+}
+
+.panel-body .sticker.owned {
+  border: 2px solid #FDB931;
+  background: #FFF7D6;
+  color: var(--text-dark);
+}
+
+.sticker-picture { font-size: 2.1rem; font-weight: 900; line-height: 1.25; }
+.sticker-name { font-size: 0.8rem; font-weight: 700; line-height: 1.2; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* --- Child's day --- */
+.panel-body .routine-list {
+  padding: 0;
+  list-style: none;
+}
+
+.panel-body .routine-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 56px;
+  margin: 0;
+  border-bottom: 1px solid rgba(0,0,0,0.1);
+}
+
+.routine-name {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.routine-name input {
+  width: 22px;
+  height: 22px;
+  accent-color: #4F46E5;
+}
+
+.routine-list input[type='time'] {
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border: 2px solid rgba(0,0,0,0.15);
+  border-radius: 12px;
+  background: white;
+  color: var(--text-dark);
+  font: inherit;
+  font-weight: 800;
+}
+
 /* --- Overview for parents --- */
 .child-tabs {
   display: flex;
@@ -1013,6 +1129,7 @@ body {
 /* --- Laptops with a low screen --- */
 @media (min-width: 1024px) and (max-height: 900px) {
   .game-info { gap: 1.25rem; padding: 3rem; }
+  .game-info .game-header { margin-bottom: 0.75rem; }
   .game-info .option-btn { padding: 1rem 0.5rem; }
   .task-title:has(+ .options-words) { font-size: 2rem; }
 }
@@ -1032,6 +1149,8 @@ body {
   .clock-wrapper {
     max-width: min(100%, 37vh, 600px);
   }
+
+  .app-container:has(.option-btn) .clock-wrapper { max-width: min(100%, 34vh); }
 
   .game-info .task-time { font-size: 4.5rem; }
   .game-info .btn-content { font-size: 1.9rem; padding: 1.1rem 1.5rem; }
@@ -1071,12 +1190,14 @@ body {
   .task-title { font-size: 1.6rem; }
   .task-story { font-size: 1.2rem; }
   .clock-wrapper { max-width: min(100%, 34vh); }
+  .app-container:has(.option-btn) .clock-wrapper { max-width: min(100%, 32vh); }
   .game-info .task-time { font-size: 3.25rem; margin-top: 0; }
 
   .game-info .option-btn { font-size: 1.25rem; padding: 0.8rem 0; border-radius: 1rem; }
   .game-info .options-words { grid-template-columns: 1fr 1fr; }
   .game-info .options-words .option-btn { font-size: 1.05rem; padding: 0.7rem 0.25rem; }
-  .app-container:has(.options-words) .clock-wrapper { max-width: min(100%, 25vh); }
+  .app-container:has(.options-words) .clock-wrapper { max-width: min(100%, 21.5vh); }
+  .app-container:has(.task-words) .clock-wrapper { max-width: min(100%, 32vh); }
   .game-info .task-words { font-size: 2.1rem; }
   .feedback-emoji { font-size: 5rem; }
   .feedback-words { font-size: 1.1rem; }
@@ -1121,7 +1242,9 @@ body {
   }
 
   .clock-wrapper,
-  .app-container:has(.options-words) .clock-wrapper { max-width: 100%; }
+  .app-container:has(.option-btn) .clock-wrapper,
+  .app-container:has(.options-words) .clock-wrapper,
+  .app-container:has(.task-words) .clock-wrapper { max-width: 100%; }
   .system-menu { grid-column: 2; }
   .menu-btn { width: 36px; height: 36px; font-size: 1.2rem; }
   .game-info { grid-column: 2; gap: 0.4rem; }

@@ -2,7 +2,10 @@ import { useRef, useState } from 'react';
 import {
   AVATARS, exportStore, importProfiles, MAX_NAME_LENGTH, nameTaken, type Profile, type ProfileStore,
 } from '../lib/profiles';
+import { daysCounted } from '../content';
 import { stageNumber } from '../engine/gameEngine';
+import { currentStreak, dayKey } from '../engine/progress';
+import type { Routine } from '../engine/routine';
 import { promptInstall, useInstalled } from '../lib/install';
 import { InstallPanel } from './InstallPanel';
 import { ParentPanel } from './ParentPanel';
@@ -14,6 +17,7 @@ interface Props {
   onCreate: (name: string, avatar: string) => void;
   onRemove: (id: string) => void;
   onImport: (store: ProfileStore) => void;
+  onRoutineChange: (id: string, routine: Routine) => void;
 }
 
 const downloadBackup = (store: ProfileStore) => {
@@ -75,7 +79,7 @@ const NewProfileForm = ({ store, onCreate, onCancel }: {
   );
 };
 
-export const StartScreen = ({ store, onSelect, onCreate, onRemove, onImport }: Props) => {
+export const StartScreen = ({ store, onSelect, onCreate, onRemove, onImport, onRoutineChange }: Props) => {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(false);
   const [toRemove, setToRemove] = useState<Profile | null>(null);
@@ -84,6 +88,7 @@ export const StartScreen = ({ store, onSelect, onCreate, onRemove, onImport }: P
   const installed = useInstalled();
   const fileInput = useRef<HTMLInputElement>(null);
 
+  const today = dayKey(new Date());
   const hasProfiles = store.profiles.length > 0;
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -143,6 +148,9 @@ export const StartScreen = ({ store, onSelect, onCreate, onRemove, onImport }: P
                   <span className="profile-score">
                     {editing ? '🗑️ Izbriši' : `⭐ ${p.progress.score} · Stopnja ${stageNumber(p.progress.maxUnlockedPhase)}`}
                   </span>
+                  {!editing && currentStreak(p.progress.days, today) > 1 && (
+                    <span className="profile-score">🔥 {daysCounted(currentStreak(p.progress.days, today))} zapored</span>
+                  )}
                 </button>
               ))}
               {!editing && (
@@ -158,7 +166,7 @@ export const StartScreen = ({ store, onSelect, onCreate, onRemove, onImport }: P
         {!adding && (
           <div className="parent-tools">
             <span>Za starše:</span>
-            {hasProfiles && <button type="button" className="text-btn" onClick={() => setPanel('report')}>Pregled napredka</button>}
+            {hasProfiles && <button type="button" className="text-btn" onClick={() => setPanel('report')}>Napredek in otrokov dan</button>}
             {hasProfiles && <button type="button" className="text-btn" onClick={() => downloadBackup(store)}>Shrani kopijo</button>}
             <button type="button" className="text-btn" onClick={() => fileInput.current?.click()}>Naloži kopijo</button>
             {hasProfiles && (
@@ -177,7 +185,7 @@ export const StartScreen = ({ store, onSelect, onCreate, onRemove, onImport }: P
         {message && <p className="form-message" role="status">{message}</p>}
       </div>
 
-      {panel === 'report' && <ParentPanel profiles={store.profiles} onClose={() => setPanel(null)} />}
+      {panel === 'report' && <ParentPanel profiles={store.profiles} onRoutineChange={onRoutineChange} onClose={() => setPanel(null)} />}
       {panel === 'install' && <InstallPanel onClose={() => setPanel(null)} />}
     </div>
   );

@@ -1,4 +1,5 @@
 import { sameFace, type Time } from './clockMath';
+import { DAY_EVENTS, dayPart, eventTime, type Routine } from './routine';
 import { spokenTime } from './slovenianTime';
 
 /** Saved in profiles, so existing numbers must never change meaning. New phases get new numbers. */
@@ -30,6 +31,14 @@ export interface Option {
   label: string;
 }
 
+/** An event from the child's day that gives a plain task a meaning. */
+export interface Scene {
+  emoji: string;
+  text: string;
+  /** "zjutraj", "zvečer" ...; empty with the 24-hour format, where the number already tells. */
+  part: string;
+}
+
 export interface Task {
   /** The kind of exercise shown; on mixed phases it differs from the chosen phase. */
   kind: Phase;
@@ -42,6 +51,7 @@ export interface Task {
   options: Option[];
   /** Word problem (phase 7 only). */
   story: string;
+  scene: Scene | null;
   /** The child got this one wrong before. */
   isReview: boolean;
 }
@@ -52,6 +62,7 @@ export interface ReviewItem extends Time {
 }
 
 const REVIEW_CHANCE = 0.4;
+const SCENE_CHANCE = 0.3;
 
 const randomInt = (n: number) => Math.floor(Math.random() * n);
 const pick = <T,>(items: readonly T[]): T => items[randomInt(items.length)];
@@ -172,8 +183,8 @@ const generateStart = (target: Time): Time => {
   return { hour: ((target.hour + offset - 1) % 12) + 1, minute: 0 };
 };
 
-const buildTask = (kind: Phase, target: Time, isReview: boolean): Task => {
-  const mode = kind === 6 || (kind === SPOKEN_PHASE && Math.random() < 0.5) ? 'choose' : 'set';
+const buildTask = (kind: Phase, target: Time, isReview: boolean, scene: Scene | null = null): Task => {
+  const mode = kind === 6 || (kind === SPOKEN_PHASE && !scene && Math.random() < 0.5) ? 'choose' : 'set';
   const label = kind === SPOKEN_PHASE ? spokenTime : formatDigital;
   const options =
     mode === 'set' ? [] : kind === SPOKEN_PHASE ? generateSpokenOptions(target) : generateDigitalOptions(target);
@@ -185,6 +196,7 @@ const buildTask = (kind: Phase, target: Time, isReview: boolean): Task => {
     start: generateStart(target),
     options: options.map(time => ({ time, label: label(time) })),
     story: kind === 7 ? generateStory(target) : '',
+    scene,
     isReview,
   };
 };
@@ -192,14 +204,39 @@ const buildTask = (kind: Phase, target: Time, isReview: boolean): Task => {
 const generateTarget = (kind: Phase): Time =>
   kind === 7 ? generateStoryTarget() : generateTimeForPhase(kind);
 
+/** Minutes each kind of exercise can ask for; kinds without an entry have no events. */
+const SCENE_MINUTES: Partial<Record<Phase, (minute: number) => boolean>> = {
+  1: m => m === 0,
+  2: m => m === 30,
+  3: m => m === 15 || m === 45,
+  4: m => m % 5 === 0,
+  5: m => m % 5 === 0,
+  [SPOKEN_PHASE]: m => m % 15 === 0,
+  [EXACT_PHASE]: m => m % 5 !== 0,
+};
+
+/** Events of the child's day that suit this kind of exercise. */
+export const sceneTasks = (kind: Phase, routine: Routine): { target: Time; scene: Scene }[] =>
+  DAY_EVENTS.flatMap(({ id, emoji, text }) => {
+    const time = eventTime(routine, id);
+    if (!time || !SCENE_MINUTES[kind]?.(time.minute)) return [];
+    if (kind === 5) return time.hour > 12 ? [{ target: time, scene: { emoji, text, part: '' } }] : [];
+    return [{
+      target: { hour: time.hour % 12 || 12, minute: time.minute },
+      scene: { emoji, text, part: dayPart(time.hour) },
+    }];
+  });
+
 interface TaskContext {
   /** Tasks answered wrong earlier; they come back more often. */
   review?: readonly ReviewItem[];
+  /** Given when some tasks should come from the child's day. */
+  routine?: Routine;
   /** The task just finished, so it isn't repeated right away. */
   previous?: Task;
 }
 
-export const createTask = (phase: Phase, { review = [], previous }: TaskContext = {}): Task => {
+export const createTask = (phase: Phase, { review = [], routine, previous }: TaskContext = {}): Task => {
   const isRepeat = (kind: Phase, time: Time) =>
     previous !== undefined && previous.kind === kind && sameFace(previous.target, time);
 
@@ -218,6 +255,14 @@ export const createTask = (phase: Phase, { review = [], previous }: TaskContext 
   }
 
   const kind = pick(kinds);
+  if (routine && phase !== SPEEDRUN_PHASE && Math.random() < SCENE_CHANCE) {
+    const scenes = sceneTasks(kind, routine).filter(s => !isRepeat(kind, s.target));
+    if (scenes.length > 0) {
+      const { target, scene } = pick(scenes);
+      return buildTask(kind, target, false, scene);
+    }
+  }
+
   let target = generateTarget(kind);
   while (isRepeat(kind, target)) target = generateTarget(kind);
   return buildTask(kind, target, false);

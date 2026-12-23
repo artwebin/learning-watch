@@ -13,11 +13,15 @@ export interface Progress {
   recent: Partial<Record<Phase, boolean[]>>;
   /** Correct answers per day, keyed by dayKey(). */
   days: Record<string, number>;
+  /** Most days in a row with the daily goal reached. */
+  bestStreak: number;
 }
 
 export const MAX_REVIEW = 20;
 export const MAX_RECENT = 10;
 export const MAX_DAYS = 366;
+/** Correct answers that make a day count. Low on purpose: a few minutes are enough. */
+export const DAILY_GOAL = 5;
 
 export const newProgress = (): Progress => ({
   maxUnlockedPhase: 1,
@@ -28,6 +32,7 @@ export const newProgress = (): Progress => ({
   review: [],
   recent: {},
   days: {},
+  bestStreak: 0,
 });
 
 /** Adds one correct answer; on the highest phase it may unlock and enter the next one. */
@@ -79,7 +84,20 @@ export const recordFirstAnswer = (progress: Progress, kind: Phase, correct: bool
 export const latestDays = (days: Record<string, number>): Record<string, number> =>
   Object.fromEntries(Object.entries(days).sort(([a], [b]) => a.localeCompare(b)).slice(-MAX_DAYS));
 
-export const countCorrect = (progress: Progress, today: string): Progress => ({
-  ...progress,
-  days: latestDays({ ...progress.days, [today]: (progress.days[today] ?? 0) + 1 }),
-});
+const dayBefore = (day: string): string => {
+  const [year, month, date] = day.split('-').map(Number);
+  return dayKey(new Date(year, month - 1, date - 1));
+};
+
+/** Days in a row with the goal reached. Today still has time, so it only counts once it is done. */
+export const currentStreak = (days: Record<string, number>, today: string): number => {
+  const isDone = (day: string) => (days[day] ?? 0) >= DAILY_GOAL;
+  let streak = 0;
+  for (let day = isDone(today) ? today : dayBefore(today); isDone(day); day = dayBefore(day)) streak++;
+  return streak;
+};
+
+export const countCorrect = (progress: Progress, today: string): Progress => {
+  const days = latestDays({ ...progress.days, [today]: (progress.days[today] ?? 0) + 1 });
+  return { ...progress, days, bestStreak: Math.max(progress.bestStreak, currentStreak(days, today)) };
+};

@@ -1,7 +1,11 @@
-import { BADGES, PHASE_HINTS } from '../content';
+import { BADGES, daysCounted, PHASE_HINTS } from '../content';
 import { EXACT_PHASE, formatDigital, formatTime, stageNumber, type Phase, type Task } from '../engine/gameEngine';
-import { isPhaseFinished, type Progress } from '../engine/progress';
+import { currentStreak, DAILY_GOAL, dayKey, isPhaseFinished } from '../engine/progress';
+import {
+  ALBUM, ALBUM_SIZE, albumStickers, STARS_PER_STICKER, STREAK_STICKERS, type Reward, type Sticker,
+} from '../engine/rewards';
 import { spokenTime } from '../engine/slovenianTime';
+import type { Profile } from '../lib/profiles';
 import { Clock } from './Clock';
 import { BigButton, Modal, Panel, SwitchPlayerIcon } from './ui';
 
@@ -9,13 +13,32 @@ interface CloseProps {
   onClose: () => void;
 }
 
-export const LevelUpModal = ({ phase, onClose }: CloseProps & { phase: Phase }) => (
-  <Modal label="Nova stopnja">
+/** Everything won with one answer, together in one window. */
+export const RewardModal = ({ reward, onClose }: CloseProps & { reward: Reward }) => (
+  <Modal label="Nagrada">
     <h1 className="task-title">ČESTITKE! 🎉</h1>
-    <p>
-      Odlično ti gre! Odklenjena je nova stopnja:
-      <span className="modal-highlight">Stopnja {stageNumber(phase)}</span>
-    </p>
+    {reward.phase && (
+      <p>
+        Odklenjena je nova stopnja:
+        <span className="modal-highlight">Stopnja {stageNumber(reward.phase)}</span>
+      </p>
+    )}
+    {reward.stickers.length > 0 && (
+      <div className="new-stickers">
+        {reward.stickers.map(sticker => (
+          <figure key={sticker.name}>
+            <span className="new-sticker" aria-hidden="true">{sticker.emoji}</span>
+            <figcaption>Nova sličica: <strong>{sticker.name}</strong></figcaption>
+          </figure>
+        ))}
+      </div>
+    )}
+    {reward.streak && (
+      <p>
+        🔥 Današnji cilj je dosežen!
+        {reward.streak > 1 && <><br />Vadiš že <strong>{daysCounted(reward.streak)} zapored</strong>.</>}
+      </p>
+    )}
     <BigButton variant="success" onClick={onClose}>Nadaljuj</BigButton>
   </Modal>
 );
@@ -46,23 +69,66 @@ export const HintModal = ({ task, showSolution, onClose }: CloseProps & { task: 
   </Modal>
 );
 
-export const BadgesPanel = ({ progress, onClose }: CloseProps & { progress: Progress }) => (
-  <Panel wide title="🏆 Moje značke" note="🏅 Za vsako opravljeno stopnjo dobiš novo značko!" onClose={onClose}>
-    <div className="record">⚡ Speedrun rekord: <strong>{progress.speedrunHighscore} točk</strong></div>
-    <div className="badges-grid">
-      {BADGES.map(badge => {
-        const earned = isPhaseFinished(progress, badge.phase);
-        return (
-          <div key={badge.phase} className={`badge-card ${earned ? 'earned' : ''}`}>
-            <div className="badge-emoji">{earned ? badge.emoji : '🔒'}</div>
-            <div className="badge-title">{badge.title}</div>
-            <div className="badge-phase">Stopnja {stageNumber(badge.phase)}</div>
-          </div>
-        );
-      })}
-    </div>
-  </Panel>
+const StickerSlot = ({ sticker, owned, hint }: { sticker: Sticker; owned: boolean; hint?: string }) => (
+  <li className={`sticker ${owned ? 'owned' : ''}`} title={owned ? sticker.name : hint}>
+    <span className="sticker-picture" aria-hidden="true">{owned ? sticker.emoji : '?'}</span>
+    <span className="sticker-name">{owned ? sticker.name : hint ?? <span className="visually-hidden">še zaprta</span>}</span>
+  </li>
 );
+
+export const RewardsPanel = ({ profile, onClose }: CloseProps & { profile: Profile }) => {
+  const { progress } = profile;
+  const today = dayKey(new Date());
+  const doneToday = progress.days[today] ?? 0;
+  const owned = new Set(albumStickers(profile.id, progress.score));
+
+  return (
+    <Panel wide title="🏆 Moje nagrade" onClose={onClose}>
+      <h3>🔥 Dnevi zapored</h3>
+      <dl className="stat-row">
+        <div><dt>Danes</dt><dd>{doneToday >= DAILY_GOAL ? '✅' : `${doneToday} / ${DAILY_GOAL}`}</dd></div>
+        <div><dt>Zdaj zapored</dt><dd>{daysCounted(currentStreak(progress.days, today))}</dd></div>
+        <div><dt>Moj rekord</dt><dd>{daysCounted(progress.bestStreak)}</dd></div>
+      </dl>
+      <p>Dan šteje, ko zbereš {DAILY_GOAL} pravilnih odgovorov. Za več dni zapored dobiš posebne sličice:</p>
+      <ul className="sticker-grid">
+        {STREAK_STICKERS.map(s => (
+          <StickerSlot key={s.days} sticker={s} owned={progress.bestStreak >= s.days} hint={daysCounted(s.days)} />
+        ))}
+      </ul>
+
+      <h3>📒 Album: {owned.size} / {ALBUM_SIZE}</h3>
+      <p>
+        {owned.size === ALBUM_SIZE
+          ? 'Album je poln. Neverjetno! 🎉'
+          : `Vsakih ${STARS_PER_STICKER} zvezdic dobiš novo sličico. Do naslednje: ${progress.score % STARS_PER_STICKER} / ${STARS_PER_STICKER} ⭐`}
+      </p>
+      {ALBUM.map(({ title, stickers }) => (
+        <section key={title}>
+          <h4>{title}</h4>
+          <ul className="sticker-grid">
+            {stickers.map(s => <StickerSlot key={s.name} sticker={s} owned={owned.has(s)} />)}
+          </ul>
+        </section>
+      ))}
+
+      <h3>🏅 Značke</h3>
+      <div className="record">⚡ Speedrun rekord: <strong>{progress.speedrunHighscore}</strong></div>
+      <div className="badges-grid">
+        {BADGES.map(badge => {
+          const earned = isPhaseFinished(progress, badge.phase);
+          return (
+            <div key={badge.phase} className={`badge-card ${earned ? 'earned' : ''}`}>
+              <div className="badge-emoji">{earned ? badge.emoji : '🔒'}</div>
+              <div className="badge-title">{badge.title}</div>
+              <div className="badge-phase">Stopnja {stageNumber(badge.phase)}</div>
+            </div>
+          );
+        })}
+      </div>
+    </Panel>
+  );
+};
 
 export const LegendPanel = ({ onClose }: CloseProps) => (
   <Panel title="❓ Navodila" onClose={onClose}>
@@ -76,7 +142,8 @@ export const LegendPanel = ({ onClose }: CloseProps) => (
     <h3>Ikone</h3>
     <ul className="plain-list">
       <li>⭐ <strong>Zvezdice:</strong> Število vseh pravilnih odgovorov. Več kot rešiš, več jih imaš!</li>
-      <li>🏆 <strong>Značke:</strong> Za vsako opravljeno stopnjo dobiš novo zlato značko.</li>
+      <li>🏆 <strong>Nagrade:</strong> Tu so tvoje sličice in značke. Sličico dobiš za vsakih 10 zvezdic, značko za vsako opravljeno stopnjo.</li>
+      <li>🔥 <strong>Dnevi zapored:</strong> Vsak dan zberi 5 pravilnih odgovorov.</li>
       <li>🗣️ <strong>Branje:</strong> Naloge ti lahko preberemo na glas. Vklopiš ga zgoraj v meniju.</li>
       <li>🔊 <strong>Zvok:</strong> S tem gumbom utišaš vse, tudi branje.</li>
       <li>🔁 <strong>Ponovimo:</strong> Naloga, ki prej ni uspela. Ko jo rešiš v prvem poskusu, se ne vrne več.</li>

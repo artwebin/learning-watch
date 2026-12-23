@@ -3,7 +3,7 @@ import { StartScreen } from './components/StartScreen';
 import { useProfiles } from './hooks/useProfiles';
 
 const App = () => {
-  const { store, active, saveFailed, updateProgress, setReadAloud, setMuted, replaceStore, create, select, remove } = useProfiles();
+  const { store, active, saveFailed, updateProgress, setReadAloud, setMuted, setRoutine, replaceStore, create, select, remove } = useProfiles();
 
   return (
     <>
@@ -23,7 +23,7 @@ const App = () => {
           onSwitchPlayer={() => select(null)}
         />
       ) : (
-        <StartScreen store={store} onSelect={select} onCreate={create} onRemove={remove} onImport={replaceStore} />
+        <StartScreen store={store} onSelect={select} onCreate={create} onRemove={remove} onImport={replaceStore} onRoutineChange={setRoutine} />
       )}
     </>
   );

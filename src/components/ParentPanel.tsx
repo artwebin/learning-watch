@@ -4,7 +4,9 @@ import { formatTime, isUnlocked, MIXED_PHASE, PHASES, SPEEDRUN_PHASE, stageNumbe
 import { isPhaseFinished } from '../engine/progress';
 import { lastWeek, skillReport, weakSkills, type Rating } from '../engine/report';
 import { spokenTime } from '../engine/slovenianTime';
+import type { Routine } from '../engine/routine';
 import type { Profile } from '../lib/profiles';
+import { RoutineEditor } from './RoutineEditor';
 import { Panel } from './ui';
 
 const RATINGS: Record<Rating, string> = {
@@ -99,12 +101,15 @@ const Report = ({ profile }: { profile: Profile }) => {
   );
 };
 
-export const ParentPanel = ({ profiles, onClose }: { profiles: Profile[]; onClose: () => void }) => {
+export const ParentPanel = ({ profiles, onRoutineChange, onClose }: {
+  profiles: Profile[]; onRoutineChange: (id: string, routine: Routine) => void; onClose: () => void;
+}) => {
   const [shownId, setShownId] = useState(profiles[0].id);
+  const [section, setSection] = useState<'progress' | 'day'>('progress');
   const shown = profiles.find(p => p.id === shownId) ?? profiles[0];
 
   return (
-    <Panel wide title="📊 Pregled za starše" onClose={onClose}>
+    <Panel wide title="📊 Za starše" onClose={onClose}>
       {profiles.length > 1 && (
         <div className="child-tabs" role="group" aria-label="Otrok">
           {profiles.map(p => (
@@ -115,7 +120,13 @@ export const ParentPanel = ({ profiles, onClose }: { profiles: Profile[]; onClos
         </div>
       )}
       {profiles.length === 1 && <p className="only-child">{shown.avatar} {shown.name}</p>}
-      <Report profile={shown} />
+      <div className="child-tabs" role="group" aria-label="Prikaz">
+        <button type="button" className={section === 'progress' ? 'selected' : ''} aria-pressed={section === 'progress'} onClick={() => setSection('progress')}>Napredek</button>
+        <button type="button" className={section === 'day' ? 'selected' : ''} aria-pressed={section === 'day'} onClick={() => setSection('day')}>Otrokov dan</button>
+      </div>
+      {section === 'progress'
+        ? <Report profile={shown} />
+        : <RoutineEditor key={shown.id} routine={shown.routine} onChange={routine => onRoutineChange(shown.id, routine)} />}
     </Panel>
   );
 };

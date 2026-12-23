@@ -62,5 +62,12 @@ export const BADGES: { phase: Phase; title: string; emoji: string }[] = [
 export const taskQuestion = (task: Task): string => {
   if (task.kind === 7) return task.story;
   if (task.mode === 'choose') return task.kind === 10 ? 'Kako povemo ta čas?' : 'Katera ura je to?';
-  return `Nastavi uro na: ${task.kind === 10 ? spokenTime(task.target) : formatTime(task.target)}`;
+  const time = task.kind === 10 ? spokenTime(task.target) : formatTime(task.target);
+  return task.scene
+    ? `${task.scene.text} Nastavi uro na: ${time} ${task.scene.part}`.trim()
+    : `Nastavi uro na: ${time}`;
 };
+
+/** 1 dan, 2 dneva, 3 dni ... */
+export const daysCounted = (n: number): string =>
+  `${n} ${n % 100 === 1 ? 'dan' : n % 100 === 2 ? 'dneva' : 'dni'}`;

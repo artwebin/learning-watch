@@ -84,6 +84,18 @@ describe('storage', () => {
     expect(store.profiles[1].progress.days).toEqual({ '2026-01-06': 2 });
   });
 
+  it('keeps the times of the day and drops impossible ones', () => {
+    const store = addProfile(empty, 'Luka', '🐼');
+    store.profiles[0].routine = { sleep: { hour: 19, minute: 40 }, homework: null };
+    saveStore(store);
+    expect(loadStore()).toEqual(store);
+
+    data.set(STORAGE_KEY, JSON.stringify({
+      profiles: [{ id: 'a', name: 'Ana', routine: { sleep: { hour: 25, minute: 0 }, wake: 'x', lunch: null, other: null } }],
+    }));
+    expect(loadStore().profiles[0].routine).toEqual({ lunch: null });
+  });
+
   it('repairs impossible values', () => {
     data.set(STORAGE_KEY, JSON.stringify({
       profiles: [{ id: 'a', name: ' Luka ', avatar: '?', progress: { maxUnlockedPhase: 3, currentPhase: 99, score: -5 } }],

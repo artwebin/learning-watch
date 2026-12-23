@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { PHASE_HINTS, PHASE_TITLES, taskQuestion } from '../content';
+import { daysCounted, PHASE_HINTS, PHASE_TITLES, taskQuestion } from '../content';
 import { audio } from '../engine/audioEngine';
 import type { Time } from '../engine/clockMath';
 import {
@@ -7,20 +7,22 @@ import {
   stageNumber, WINS_TO_UNLOCK, type Phase,
 } from '../engine/gameEngine';
 import {
-  applyWin, clearMistake, countCorrect, dayKey, recordFirstAnswer, recordMistake, type Progress,
+  applyWin, clearMistake, countCorrect, currentStreak, DAILY_GOAL, dayKey, recordFirstAnswer, recordMistake,
+  type Progress,
 } from '../engine/progress';
+import { newReward, type Reward } from '../engine/rewards';
 import { spokenTime } from '../engine/slovenianTime';
 import { useSpeedrun } from '../hooks/useSpeedrun';
 import type { Profile } from '../lib/profiles';
 import { speak, stopSpeaking, useCanSpeak } from '../lib/speech';
 import { Clock } from './Clock';
 import {
-  BadgesPanel, HintModal, LegendPanel, LevelUpModal, PhaseIntroModal, SpeedrunEndModal, SpeedrunStartModal,
+  HintModal, LegendPanel, PhaseIntroModal, RewardModal, RewardsPanel, SpeedrunEndModal, SpeedrunStartModal,
   VoiceHelpPanel,
 } from './GameModals';
 import { BigButton, SwitchPlayerIcon } from './ui';
 
-type OpenModal = 'levelUp' | 'intro' | 'hint' | 'solution' | 'badges' | 'legend' | 'voiceHelp' | null;
+type OpenModal = 'reward' | 'intro' | 'hint' | 'solution' | 'badges' | 'legend' | 'voiceHelp' | null;
 
 /** Phases where counting minutes is the point, so the ring starts switched on. */
 const RING_PHASES: readonly Phase[] = [3, 4, EXACT_PHASE];
@@ -41,12 +43,13 @@ export const Game = ({
   const { currentPhase: phase, maxUnlockedPhase } = progress;
   const isSpeedrun = phase === SPEEDRUN_PHASE;
 
-  const [task, setTask] = useState(() => createTask(phase, { review: progress.review }));
+  const [task, setTask] = useState(() => createTask(phase, { review: progress.review, routine: profile.routine }));
   const [handTime, setHandTime] = useState<Time>(task.start);
   const [choice, setChoice] = useState<Time | null>(null);
   const [feedback, setFeedback] = useState<'idle' | 'success' | 'fail'>('idle');
   const [fails, setFails] = useState(0);
   const [modal, setModal] = useState<OpenModal>(isSpeedrun ? null : 'intro');
+  const [reward, setReward] = useState<Reward | null>(null);
   const [introsSeen, setIntrosSeen] = useState<Phase[]>([phase]);
   const [isRecord, setIsRecord] = useState(false);
   const [ringChoice, setRingChoice] = useState<Partial<Record<Phase, boolean>>>({});
@@ -67,7 +70,12 @@ export const Game = ({
 
   const textToRead = (): string => {
     switch (modal) {
-      case 'levelUp': return `Čestitke! Odklenjena je stopnja ${stageNumber(phase)}.`;
+      case 'reward': return [
+        'Čestitke!',
+        reward?.phase && `Odklenjena je stopnja ${stageNumber(reward.phase)}.`,
+        ...(reward?.stickers ?? []).map(s => `Nova sličica: ${s.name}.`),
+        reward?.streak && 'Današnji cilj je dosežen!',
+      ].filter(Boolean).join(' ');
       case 'intro': return PHASE_HINTS[phase];
       case 'hint': return PHASE_HINTS[task.kind];
       case 'solution': return `Pravilen odgovor je ${spokenAnswer}. ${PHASE_HINTS[task.kind]}`;
@@ -89,7 +97,7 @@ export const Game = ({
   }, [speech, task]);
 
   const nextTask = (forPhase: Phase, review = progress.review) => {
-    const next = createTask(forPhase, { review, previous: task });
+    const next = createTask(forPhase, { review, routine: profile.routine, previous: task });
     setTask(next);
     setHandTime(next.start);
     setChoice(null);
@@ -154,9 +162,11 @@ export const Game = ({
       afterFeedback(readAloud ? 2200 : 1500, () => {
         updateProgress(award);
         nextTask(next.currentPhase, next.review);
-        if (next.maxUnlockedPhase !== maxUnlockedPhase) {
+        const won = newReward(progress, next, profile.id, today);
+        if (won) {
           audio.playLevelUp();
-          setModal('levelUp');
+          setReward(won);
+          setModal('reward');
         }
       });
       return;
@@ -191,13 +201,16 @@ export const Game = ({
 
   const isBusy = feedback !== 'idle';
   const winsNeeded = WINS_TO_UNLOCK[phase];
-  const showUnlockProgress = phase === maxUnlockedPhase && !isSpeedrun;
+  const showUnlockProgress = phase === maxUnlockedPhase;
+  const today = dayKey(new Date());
+  const doneToday = progress.days[today] ?? 0;
+  const streak = currentStreak(progress.days, today);
 
   return (
     <div className="app-container">
       <nav className="system-menu" aria-label="Meni">
         <button type="button" className="menu-btn menu-help" onClick={() => setModal('legend')} disabled={modal !== null} title="Pomoč in navodila" aria-label="Pomoč in navodila">?</button>
-        <button type="button" className="menu-btn menu-badges" onClick={() => setModal('badges')} disabled={modal !== null} title="Značke" aria-label="Značke">🏆</button>
+        <button type="button" className="menu-btn menu-badges" onClick={() => setModal('badges')} disabled={modal !== null} title="Moje nagrade" aria-label="Moje nagrade">🏆</button>
         <button
           type="button"
           className={`menu-btn menu-read ${readAloud ? 'on' : ''}`}
@@ -280,17 +293,20 @@ export const Game = ({
         </header>
 
         <main className="instruction-card">
-          <div className={`phase-badge ${task.isReview ? 'review' : ''}`}>
-            {task.isReview ? '🔁 Ponovimo to nalogo!' : phase === MIXED_PHASE ? `Mešano: ${PHASE_TITLES[task.kind]}` : PHASE_TITLES[phase]}
+          <div className={`phase-badge ${task.isReview || task.scene ? 'review' : ''}`}>
+            {task.isReview ? '🔁 Ponovimo to nalogo!' : task.scene ? `${task.scene.emoji} ${task.scene.text}` : phase === MIXED_PHASE ? `Mešano: ${PHASE_TITLES[task.kind]}` : PHASE_TITLES[phase]}
           </div>
 
           <h1 className={`task-title ${task.kind === 7 ? 'task-story' : ''}`}>
             {task.kind === 7 || task.mode === 'choose' ? taskQuestion(task) : (
               <>
                 Nastavi uro na:
-                {task.kind === SPOKEN_PHASE
-                  ? <span className="task-time task-words">{spokenAnswer}</span>
-                  : <span className="task-time">{formatTime(task.target)}</span>}
+                <span className={task.scene?.part ? 'with-part' : ''}>
+                  {task.kind === SPOKEN_PHASE
+                    ? <span className="task-time task-words">{spokenAnswer}</span>
+                    : <span className="task-time">{formatTime(task.target)}</span>}
+                  {task.scene?.part && <span className="task-part"> {task.scene.part}</span>}
+                </span>
               </>
             )}
           </h1>
@@ -328,9 +344,15 @@ export const Game = ({
             {feedback === 'idle' ? 'Preveri' : feedback === 'success' ? 'Odlično!' : 'Poskusi znova'}
           </BigButton>
 
-          {showUnlockProgress && (
+          {!isSpeedrun && (
             <p className="unlock-progress">
-              Do naslednje stopnje: {Math.min(progress.phaseWins[phase] ?? 0, winsNeeded)} / {winsNeeded}
+              {showUnlockProgress && (
+                <span>Nova stopnja: {Math.min(progress.phaseWins[phase] ?? 0, winsNeeded)} / {winsNeeded}</span>
+              )}
+              <span>
+                🔥 {doneToday < DAILY_GOAL ? `Danes: ${doneToday} / ${DAILY_GOAL}`
+                  : streak > 1 ? `${daysCounted(streak)} zapored` : 'Danes opravljeno!'}
+              </span>
             </p>
           )}
           {isSpeedrun && speedrun.status === 'playing' && (
@@ -358,7 +380,9 @@ export const Game = ({
         />
       )}
 
-      {modal === 'levelUp' && <LevelUpModal phase={phase} onClose={() => showIntro(phase)} />}
+      {modal === 'reward' && reward && (
+        <RewardModal reward={reward} onClose={() => (reward.phase ? showIntro(reward.phase) : setModal(null))} />
+      )}
       {modal === 'intro' && <PhaseIntroModal phase={phase} onClose={() => setModal(null)} />}
       {modal === 'hint' && <HintModal task={task} showSolution={false} onClose={() => setModal(null)} />}
       {modal === 'solution' && (
@@ -371,7 +395,7 @@ export const Game = ({
           }}
         />
       )}
-      {modal === 'badges' && <BadgesPanel progress={progress} onClose={() => setModal(null)} />}
+      {modal === 'badges' && <RewardsPanel profile={profile} onClose={() => setModal(null)} />}
       {modal === 'legend' && <LegendPanel onClose={() => setModal(null)} />}
       {modal === 'voiceHelp' && <VoiceHelpPanel onClose={() => setModal(null)} />}
     </div>

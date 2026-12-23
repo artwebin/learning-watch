@@ -1,4 +1,6 @@
+import type { Time } from '../engine/clockMath';
 import { isUnlocked, isValidReview, PHASES, type Phase, type ReviewItem } from '../engine/gameEngine';
+import { DAY_EVENTS, isTimeOfDay, type Routine } from '../engine/routine';
 import { latestDays, MAX_RECENT, MAX_REVIEW, newProgress, type Progress } from '../engine/progress';
 
 /** Player profiles, kept only in this browser's localStorage. */
@@ -8,6 +10,8 @@ export interface Profile {
   avatar: string;
   /** Read every task aloud, for children who don't read yet. */
   readAloud: boolean;
+  /** Times from the child's day that appear in tasks. */
+  routine: Routine;
   progress: Progress;
 }
 
@@ -58,6 +62,19 @@ const parseDays = (raw: unknown): Record<string, number> =>
       .map(([day, count]) => [day, toCount(count)]),
   ));
 
+const parseRoutine = (raw: unknown): Routine => {
+  if (!isRecord(raw)) return {};
+  const routine: Routine = {};
+  for (const { id } of DAY_EVENTS) {
+    const value = raw[id];
+    if (value === null) routine[id] = null;
+    if (!isRecord(value)) continue;
+    const time = { hour: value.hour, minute: value.minute } as Time;
+    if (isTimeOfDay(time)) routine[id] = time;
+  }
+  return routine;
+};
+
 /** Accepts anything and returns progress the game can safely use. */
 const parseProgress = (raw: unknown): Progress => {
   if (!isRecord(raw)) return newProgress();
@@ -73,6 +90,7 @@ const parseProgress = (raw: unknown): Progress => {
     review: parseReview(raw.review),
     recent: parseRecent(raw.recent),
     days: parseDays(raw.days),
+    bestStreak: toCount(raw.bestStreak),
   };
 };
 
@@ -84,7 +102,14 @@ const parseProfile = (raw: unknown): Profile | null => {
   const name = cleanName(raw.name);
   if (!name) return null;
   const avatar = AVATARS.find(a => a === raw.avatar) ?? AVATARS[0];
-  return { id: raw.id, name, avatar, readAloud: raw.readAloud === true, progress: parseProgress(raw.progress) };
+  return {
+    id: raw.id,
+    name,
+    avatar,
+    readAloud: raw.readAloud === true,
+    routine: parseRoutine(raw.routine),
+    progress: parseProgress(raw.progress),
+  };
 };
 
 const parseStore = (text: string): ProfileStore | null => {
@@ -117,7 +142,7 @@ export const nameTaken = (store: ProfileStore, name: string): boolean =>
 export const addProfile = (
   store: ProfileStore, name: string, avatar: string, progress = newProgress(),
 ): ProfileStore => {
-  const profile: Profile = { id: newId(), name: cleanName(name), avatar, readAloud: false, progress };
+  const profile: Profile = { id: newId(), name: cleanName(name), avatar, readAloud: false, routine: {}, progress };
   return { ...store, activeId: profile.id, profiles: [...store.profiles, profile] };
 };
 
