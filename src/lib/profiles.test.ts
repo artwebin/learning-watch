@@ -1,0 +1,148 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  addProfile, DAMAGED_KEY, exportStore, importProfiles, LEGACY_KEY, loadStore, removeProfile,
+  saveStore, STORAGE_KEY, type ProfileStore,
+} from './profiles';
+
+let data: Map<string, string>;
+
+beforeEach(() => {
+  data = new Map();
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, v),
+  });
+});
+
+const empty: ProfileStore = { version: 1, activeId: null, muted: false, profiles: [] };
+
+const withScore = (store: ProfileStore, score: number): ProfileStore => ({
+  ...store,
+  profiles: store.profiles.map(p => ({ ...p, progress: { ...p.progress, score } })),
+});
+
+describe('storage', () => {
+  it('saves and loads several profiles', () => {
+    const store = addProfile(addProfile(empty, 'Luka', '🐼'), 'Ana', '🦁');
+    expect(saveStore(store)).toBe(true);
+    expect(loadStore()).toEqual(store);
+  });
+
+  it('keeps progress when nobody is playing', () => {
+    const store = { ...withScore(addProfile(empty, 'Luka', '🐼'), 12), activeId: null };
+    saveStore(store);
+    expect(loadStore().profiles[0].progress.score).toBe(12);
+  });
+
+  it('takes over the save from the previous version', () => {
+    data.set(LEGACY_KEY, JSON.stringify({
+      playerName: 'Luka', maxUnlockedPhase: 4, currentPhase: 3, score: 17, level: 18,
+      phaseWins: { 1: 5, 2: 5, 3: 7 }, speedrunHighscore: 0,
+    }));
+    const store = loadStore();
+    expect(store.profiles).toHaveLength(1);
+    expect(store.activeId).toBe(store.profiles[0].id);
+    expect(store.profiles[0]).toMatchObject({
+      name: 'Luka',
+      progress: { maxUnlockedPhase: 4, currentPhase: 3, score: 17, phaseWins: { 1: 5, 2: 5, 3: 7 } },
+    });
+  });
+
+  it('does not bring the old save back after its profile is deleted', () => {
+    data.set(LEGACY_KEY, JSON.stringify({ playerName: 'Luka' }));
+    const store = loadStore();
+    saveStore(removeProfile(store, store.profiles[0].id));
+    expect(loadStore().profiles).toHaveLength(0);
+  });
+
+  it('sets damaged data aside instead of losing it', () => {
+    data.set(STORAGE_KEY, '{oops');
+    expect(loadStore()).toEqual(empty);
+    expect(data.get(DAMAGED_KEY)).toBe('{oops');
+  });
+
+  it('keeps the practice history and the mute switch', () => {
+    const store = { ...addProfile(empty, 'Luka', '🐼'), muted: true };
+    store.profiles[0].progress = {
+      ...store.profiles[0].progress, recent: { 3: [true, false] }, days: { '2026-01-05': 4 },
+    };
+    saveStore(store);
+    expect(loadStore()).toEqual(store);
+  });
+
+  it('opens saves without practice history and drops damaged history', () => {
+    data.set(STORAGE_KEY, JSON.stringify({
+      profiles: [
+        { id: 'a', name: 'Luka', progress: { score: 3 } },
+        { id: 'b', name: 'Ana', progress: { recent: { 3: 'x', 99: [true], 4: [true, 1] }, days: { danes: 4, '2026-01-05': -1, '2026-01-06': 2 } } },
+      ],
+    }));
+    const store = loadStore();
+    expect(store.muted).toBe(false);
+    expect(store.profiles[0].progress).toMatchObject({ score: 3, recent: {}, days: {} });
+    expect(store.profiles[1].progress.recent).toEqual({ 4: [true, false] });
+    expect(store.profiles[1].progress.days).toEqual({ '2026-01-06': 2 });
+  });
+
+  it('repairs impossible values', () => {
+    data.set(STORAGE_KEY, JSON.stringify({
+      profiles: [{ id: 'a', name: ' Luka ', avatar: '?', progress: { maxUnlockedPhase: 3, currentPhase: 99, score: -5 } }],
+    }));
+    expect(loadStore().profiles[0]).toMatchObject({
+      name: 'Luka', avatar: '🦊', progress: { maxUnlockedPhase: 3, currentPhase: 1, score: 0 },
+    });
+  });
+
+  it('loads profiles saved before reading aloud and repetition were added', () => {
+    data.set(STORAGE_KEY, JSON.stringify({
+      version: 1, activeId: 'a', profiles: [{
+        id: 'a', name: 'Luka', avatar: '🐼',
+        progress: { maxUnlockedPhase: 9, currentPhase: 9, score: 47, phaseWins: { 1: 5 }, speedrunHighscore: 4 },
+      }],
+    }));
+    expect(loadStore().profiles[0]).toMatchObject({
+      readAloud: false, progress: { maxUnlockedPhase: 9, currentPhase: 9, score: 47, review: [] },
+    });
+  });
+
+  it('keeps valid mistakes and drops impossible ones', () => {
+    const store = addProfile(empty, 'Luka', '🐼');
+    const good = { kind: 10, hour: 3, minute: 45 };
+    const review = [good, { kind: 6, hour: 3, minute: 7 }, { kind: 'x' }, null];
+    data.set(STORAGE_KEY, JSON.stringify({
+      ...store, profiles: [{ ...store.profiles[0], progress: { ...store.profiles[0].progress, review } }],
+    }));
+    expect(loadStore().profiles[0].progress.review).toEqual([good]);
+  });
+
+  it('reports when the browser refuses to save', () => {
+    vi.stubGlobal('localStorage', { setItem: () => { throw new Error('full'); } });
+    expect(saveStore(empty)).toBe(false);
+  });
+});
+
+describe('backup', () => {
+  it('moves profiles to an empty device', () => {
+    const store = withScore(addProfile(empty, 'Luka', '🐼'), 9);
+    expect(importProfiles(empty, exportStore(store))?.profiles).toEqual(store.profiles);
+  });
+
+  it('never lowers progress of the same profile', () => {
+    const old = withScore(addProfile(empty, 'Luka', '🐼'), 5);
+    const newer = withScore(old, 30);
+    expect(importProfiles(newer, exportStore(old))?.profiles[0].progress.score).toBe(30);
+    expect(importProfiles(old, exportStore(newer))?.profiles[0].progress.score).toBe(30);
+  });
+
+  it('keeps both when two different profiles share a name', () => {
+    const here = addProfile(empty, 'Luka', '🐼');
+    const there = addProfile(empty, 'Luka', '🦁');
+    expect(importProfiles(here, exportStore(there))?.profiles.map(p => p.name)).toEqual(['Luka', 'Luka 2']);
+  });
+
+  it('rejects files that are not a backup', () => {
+    for (const text of ['', 'hello', '{}', '{"profiles":[]}', '[1]']) {
+      expect(importProfiles(empty, text)).toBeNull();
+    }
+  });
+});

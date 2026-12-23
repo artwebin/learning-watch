@@ -1,217 +1,148 @@
-import { useState, useRef, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  dragHourHand, dragMinuteHand, hourHandAngle, minuteHandAngle, pointerAngle, type Time,
+} from '../engine/clockMath';
 
-const polarToCartesian = (centerX: number, centerY: number, radius: number, angleInDegrees: number) => {
-  const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180.0;
-  return {
-    x: centerX + radius * Math.cos(angleInRadians),
-    y: centerY + radius * Math.sin(angleInRadians)
-  };
-};
+type Hand = 'hour' | 'minute';
 
 interface ClockProps {
-  initialHour?: number;
-  initialMinute?: number;
-  interactive?: boolean;
-  onTimeChange?: (time: { hour: number; minute: number }) => void;
-  snapInterval?: number;
+  time: Time;
+  /** Makes the hands draggable; called on every step of a drag. */
+  onChange?: (time: Time) => void;
+  snapMinutes?: number;
+  /** Shows 5, 10, 15 ... 60 around the face. */
+  minuteRing?: boolean;
 }
 
-export const Clock = ({
-  initialHour = 12,
-  initialMinute = 0,
-  interactive = true,
-  onTimeChange,
-  snapInterval = 5,
-}: ClockProps) => {
-  const [hourAngle, setHourAngle] = useState(initialHour * 30 + (initialMinute / 60) * 30);
-  const [minuteAngle, setMinuteAngle] = useState(initialMinute * 6);
-  const [activeHand, setActiveHand] = useState<'hour' | 'minute' | null>(null);
+const pointAt = (radius: number, degrees: number) => {
+  const radians = ((degrees - 90) * Math.PI) / 180;
+  return { x: 150 + radius * Math.cos(radians), y: 150 + radius * Math.sin(radians) };
+};
 
+const TICKS = Array.from({ length: 60 }, (_, i) => {
+  const isHour = i % 5 === 0;
+  const from = pointAt(isHour ? 130 : 138, i * 6);
+  const to = pointAt(142, i * 6);
+  return (
+    <line key={i} x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke="#333" strokeWidth={isHour ? 3 : 1} />
+  );
+});
+
+const NUMBERS = Array.from({ length: 12 }, (_, i) => {
+  const { x, y } = pointAt(110, (i + 1) * 30);
+  return (
+    <text key={i} x={x} y={y} className="clock-number" textAnchor="middle" dominantBaseline="central">
+      {i + 1}
+    </text>
+  );
+});
+
+const MINUTE_RING = (
+  <g className="minute-ring">
+    <circle cx="150" cy="150" r="178" />
+    {Array.from({ length: 12 }, (_, i) => {
+      const { x, y } = pointAt(164, (i + 1) * 30);
+      return (
+        <text key={i} x={x} y={y} textAnchor="middle" dominantBaseline="central">{(i + 1) * 5}</text>
+      );
+    })}
+  </g>
+);
+
+export const Clock = ({ time, onChange, snapMinutes = 5, minuteRing = false }: ClockProps) => {
+  const [activeHand, setActiveHand] = useState<Hand | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const activeHandRef = useRef<'hour' | 'minute' | null>(null);
-
-  // Keep latest onTimeChange and angles in refs for use in global event listeners without rebinding
-  const onTimeChangeRef = useRef(onTimeChange);
-  const hourAngleRef = useRef(hourAngle);
-  const minuteAngleRef = useRef(minuteAngle);
+  const handRef = useRef<Hand | null>(null);
+  const latest = useRef({ time, onChange, snapMinutes });
 
   useEffect(() => {
-    onTimeChangeRef.current = onTimeChange;
-    hourAngleRef.current = hourAngle;
-    minuteAngleRef.current = minuteAngle;
+    latest.current = { time, onChange, snapMinutes };
   });
 
-  // Reset clock when initial values change and not dragging
   useEffect(() => {
-    if (!activeHand) {
-      setHourAngle(initialHour * 30 + (initialMinute / 60) * 30);
-      setMinuteAngle(initialMinute * 6);
-    }
-  }, [initialHour, initialMinute, activeHand]);
+    const moveTo = (clientX: number, clientY: number) => {
+      const { time, onChange, snapMinutes } = latest.current;
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (!handRef.current || !onChange || !rect) return;
 
-  useEffect(() => {
-    const handleMove = (clientX: number, clientY: number) => {
-      if (!activeHandRef.current || !interactive || !containerRef.current) return;
-      
-      const rect = containerRef.current.getBoundingClientRect();
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
-      
-      const dx = clientX - centerX;
-      const dy = clientY - centerY;
-      
-      let angle = Math.atan2(dy, dx) * (180 / Math.PI) + 90;
-      if (angle < 0) angle += 360;
-      
-      if (activeHandRef.current === 'minute') {
-        const snapDeg = snapInterval * 6; 
-        angle = Math.round(angle / snapDeg) * snapDeg;
-        setMinuteAngle(angle === 360 ? 0 : angle);
-      } else {
-        const snapDeg = 15; 
-        angle = Math.round(angle / snapDeg) * snapDeg;
-        setHourAngle(angle === 360 ? 0 : angle);
+      const angle = pointerAngle(
+        clientX - (rect.left + rect.width / 2),
+        clientY - (rect.top + rect.height / 2),
+      );
+      const next = handRef.current === 'minute'
+        ? dragMinuteHand(time, angle, snapMinutes)
+        : dragHourHand(time, angle);
+
+      if (next.hour !== time.hour || next.minute !== time.minute) {
+        latest.current.time = next; // several moves can arrive before the next render
+        onChange(next);
       }
     };
 
     const handlePointerMove = (e: PointerEvent) => {
-      if (activeHandRef.current) {
-        e.preventDefault(); // Prevent scrolling if supported
-        handleMove(e.clientX, e.clientY);
-      }
+      if (!handRef.current) return;
+      e.preventDefault();
+      moveTo(e.clientX, e.clientY);
     };
 
+    // Separate touch events, because iOS Safari can swallow pointer events on SVG
     const handleTouchMove = (e: TouchEvent) => {
-      if (activeHandRef.current && e.touches.length > 0) {
-        e.preventDefault(); // Strongly prevent scrolling on iOS Safari
-        handleMove(e.touches[0].clientX, e.touches[0].clientY);
-      }
+      if (!handRef.current || e.touches.length === 0) return;
+      e.preventDefault();
+      moveTo(e.touches[0].clientX, e.touches[0].clientY);
     };
 
-    const handleUp = () => {
-      if (activeHandRef.current) {
-        activeHandRef.current = null;
-        setActiveHand(null);
-
-        let readMinute = Math.round(minuteAngleRef.current / 6);
-        if (readMinute === 60) readMinute = 0;
-        
-        let readHour = Math.floor(hourAngleRef.current / 30);
-        if (readHour === 0) readHour = 12;
-
-        onTimeChangeRef.current?.({ hour: readHour, minute: readMinute });
-      }
+    const release = () => {
+      handRef.current = null;
+      setActiveHand(null);
     };
 
+    const releaseEvents = ['pointerup', 'pointercancel', 'touchend', 'touchcancel'];
     window.addEventListener('pointermove', handlePointerMove, { passive: false });
-    window.addEventListener('pointerup', handleUp);
-    window.addEventListener('pointercancel', handleUp);
-
-    // Explicit touch events to fight iOS Safari SVG touch absorption
     window.addEventListener('touchmove', handleTouchMove, { passive: false });
-    window.addEventListener('touchend', handleUp);
-    window.addEventListener('touchcancel', handleUp);
+    releaseEvents.forEach(name => window.addEventListener(name, release));
 
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handleUp);
-      window.removeEventListener('pointercancel', handleUp);
-
       window.removeEventListener('touchmove', handleTouchMove);
-      window.removeEventListener('touchend', handleUp);
-      window.removeEventListener('touchcancel', handleUp);
+      releaseEvents.forEach(name => window.removeEventListener(name, release));
     };
-  }, [interactive, snapInterval]);
+  }, []);
 
-  const handlePointerDown = (hand: 'hour' | 'minute') => (e: React.PointerEvent | React.TouchEvent) => {
-    if (!interactive) return;
-    
-    // Optional: avoid default to prevent browser text selection during drag
-    if(e.type !== 'touchstart') {
-      e.preventDefault();
-    }
-    
-    activeHandRef.current = hand;
+  const grab = (hand: Hand) => (e: React.PointerEvent | React.TouchEvent) => {
+    if (!onChange) return;
+    if (e.type !== 'touchstart') e.preventDefault(); // no text selection while dragging
+    handRef.current = hand;
     setActiveHand(hand);
   };
 
-  const ticks = [];
-  for (let i = 0; i < 60; i++) {
-    const isHour = i % 5 === 0;
-    const { x: x1, y: y1 } = polarToCartesian(150, 150, isHour ? 130 : 138, i * 6);
-    const { x: x2, y: y2 } = polarToCartesian(150, 150, 142, i * 6);
-    ticks.push(<line key={`tick-${i}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#333" strokeWidth={isHour ? 3 : 1} />);
-  }
-
-  const numbers = [];
-  for (let i = 1; i <= 12; i++) {
-    const { x, y } = polarToCartesian(150, 150, 110, i * 30);
-    numbers.push(
-      <text
-        key={`num-${i}`}
-        x={x}
-        y={y}
-        textAnchor="middle"
-        dominantBaseline="central"
-        fontSize="24"
-        fontWeight="bold"
-        fill="#333"
-        style={{ pointerEvents: 'none', userSelect: 'none' }}
-      >
-        {i}
-      </text>
-    );
-  }
-
-  const renderHand = (
-    type: 'hour' | 'minute',
-    angle: number,
-    color: string,
-    length: number,
-    width: number
-  ) => {
-    return (
-      <g 
-        transform={`rotate(${angle} 150 150)`} 
-        onPointerDown={handlePointerDown(type)}
-        onTouchStart={handlePointerDown(type)}
-        style={{ cursor: interactive ? (activeHand === type ? 'grabbing' : 'grab') : 'default' }}
-      >
-        <line x1="150" y1="150" x2="150" y2={150 - length} stroke={color} strokeWidth={width} strokeLinecap="round" />
-        <circle cx="150" cy="150" r={width * 1.5} fill={color} />
-        {/* Invisible larger hitbox covering the length of the hand + padding */}
-        <polygon 
-          points={`135,160 165,160 165,${150 - length - 20} 135,${150 - length - 20}`} 
-          fill="transparent" 
-        />
-      </g>
-    );
-  };
+  const renderHand = (hand: Hand, angle: number, color: string, length: number, width: number) => (
+    <g
+      data-hand={hand}
+      transform={`rotate(${angle} 150 150)`}
+      onPointerDown={grab(hand)}
+      onTouchStart={grab(hand)}
+      style={{ cursor: onChange ? (activeHand === hand ? 'grabbing' : 'grab') : 'default' }}
+    >
+      <line x1="150" y1="150" x2="150" y2={150 - length} stroke={color} strokeWidth={width} strokeLinecap="round" />
+      <circle cx="150" cy="150" r={width * 1.5} fill={color} />
+      {/* Invisible, larger area that is easier to grab */}
+      <polygon
+        points={`135,160 165,160 165,${130 - length} 135,${130 - length}`}
+        fill="transparent"
+      />
+    </g>
+  );
 
   return (
-    <div 
-      ref={containerRef}
-      style={{
-        width: '100%',
-        height: '100%',
-        touchAction: 'none', // Critical for preventing scroll on mobile
-      }}
-    >
-      <svg
-        viewBox="0 0 300 300"
-        width="100%"
-        height="100%"
-        style={{
-          filter: 'drop-shadow(0px 8px 16px rgba(0,0,0,0.15))'
-        }}
-      >
+    <div ref={containerRef} className="clock">
+      <svg viewBox={minuteRing ? '-30 -30 360 360' : '0 0 300 300'} width="100%" height="100%">
+        {minuteRing && MINUTE_RING}
         <circle cx="150" cy="150" r="145" fill="var(--clock-face)" stroke="var(--clock-border)" strokeWidth="10" />
-        {ticks}
-        {numbers}
-        {/* Minute Hand rendered first (underneath) */}
-        {renderHand('minute', minuteAngle, 'var(--minute-hand)', 110, 6)}
-        {/* Hour Hand rendered second (on top) */}
-        {renderHand('hour', hourAngle, 'var(--hour-hand)', 70, 8)}
+        {TICKS}
+        {NUMBERS}
+        {renderHand('minute', minuteHandAngle(time), 'var(--minute-hand)', 110, 6)}
+        {renderHand('hour', hourHandAngle(time), 'var(--hour-hand)', 70, 8)}
         <circle cx="150" cy="150" r="8" fill="#333" />
       </svg>
     </div>

@@ -1,75 +1,116 @@
-export type Phase = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+import { sameFace, type Time } from './clockMath';
+import { spokenTime } from './slovenianTime';
 
-export interface GameState {
-  currentPhase: Phase;
-  score: number;
+/** Saved in profiles, so existing numbers must never change meaning. New phases get new numbers. */
+export type Phase = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+
+export const SPOKEN_PHASE: Phase = 10;
+export const EXACT_PHASE: Phase = 11;
+export const MIXED_PHASE: Phase = 8;
+export const SPEEDRUN_PHASE: Phase = 9;
+
+/** Every phase in the order children meet it; the stage number on screen is the place in this list. */
+export const PHASES: readonly Phase[] = [1, 2, 3, SPOKEN_PHASE, 4, EXACT_PHASE, 5, 6, 7, MIXED_PHASE, SPEEDRUN_PHASE];
+
+/** Phases with an exercise of their own. */
+const EXERCISES: readonly Phase[] = PHASES.filter(p => p !== MIXED_PHASE && p !== SPEEDRUN_PHASE);
+
+export const stageNumber = (phase: Phase): number => PHASES.indexOf(phase) + 1;
+
+export const isUnlocked = (phase: Phase, maxUnlockedPhase: Phase): boolean =>
+  stageNumber(phase) <= stageNumber(maxUnlockedPhase);
+
+/** Correct answers needed on a phase to unlock the next one. */
+export const WINS_TO_UNLOCK: Record<Phase, number> = {
+  1: 5, 2: 5, 3: 5, 4: 5, 5: 10, 6: 5, 7: 5, 8: 5, 9: 0, 10: 8, 11: 5,
+};
+
+export interface Option {
+  time: Time;
+  label: string;
 }
 
-export const generateTimeForPhase = (phase: Phase): { hour: number; minute: number } => {
-  let hour = Math.floor(Math.random() * 12) + 1;
-  let minute = 0; // Initialize minute here
+export interface Task {
+  /** The kind of exercise shown; on mixed phases it differs from the chosen phase. */
+  kind: Phase;
+  /** Move the hands, or read the clock and choose an answer. */
+  mode: 'set' | 'choose';
+  target: Time;
+  /** Where the hands stand when the task begins. */
+  start: Time;
+  /** Answers to choose from; empty when setting the hands. */
+  options: Option[];
+  /** Word problem (phase 7 only). */
+  story: string;
+  /** The child got this one wrong before. */
+  isReview: boolean;
+}
 
-  let possibleMinutes = [0]; // Initialize for other cases
+/** A task that was answered wrong and should come back. */
+export interface ReviewItem extends Time {
+  kind: Phase;
+}
+
+const REVIEW_CHANCE = 0.4;
+
+const randomInt = (n: number) => Math.floor(Math.random() * n);
+const pick = <T,>(items: readonly T[]): T => items[randomInt(items.length)];
+
+const shuffle = <T,>(items: T[]): T[] => {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+};
+
+const everyFiveMinutes = Array.from({ length: 12 }, (_, i) => i * 5);
+const QUARTERS = [0, 15, 30, 45];
+
+export const generateTimeForPhase = (phase: Phase): Time => {
+  const hour = randomInt(12) + 1;
 
   switch (phase) {
     case 1:
-      possibleMinutes = [0];
-      break;
+      return { hour, minute: 0 };
     case 2:
-      possibleMinutes = [30];
-      break;
+      return { hour, minute: 30 };
     case 3:
-      possibleMinutes = [15, 45]; // strict quarters
-      break;
-    case 4:
-    case 6: // Digital
-      // 5 minute intervals (0, 5, 10, ... 55)
-      possibleMinutes = Array.from({ length: 12 }, (_, i) => i * 5);
-      break;
-    case 5:
-      hour = Math.floor(Math.random() * 11) + 13; // Strict 24h format (13 - 23)
-      minute = Math.floor(Math.random() * 12) * 5;  // Only multiples of 5 (0, 5, 10 ... 55)
-      break;
+      return { hour, minute: pick([15, 45]) };
+    case 5: // 24-hour format, 13-23
+      return { hour: randomInt(11) + 13, minute: pick(everyFiveMinutes) };
+    case 6: // reading the clock, afternoon hours included
+      return {
+        hour: hour !== 12 && Math.random() > 0.5 ? hour + 12 : hour,
+        minute: pick(everyFiveMinutes),
+      };
+    case SPOKEN_PHASE:
+      return { hour, minute: pick(QUARTERS) };
+    case EXACT_PHASE:
+      return { hour, minute: randomInt(12) * 5 + randomInt(4) + 1 };
+    default:
+      return { hour, minute: pick(everyFiveMinutes) };
   }
-
-  if (phase === 6) {
-    // Phase 6 reads the clock, let's include 24h randomly here too!
-    if (Math.random() > 0.5 && hour !== 12) {
-      hour += 12;
-    }
-  }
-
-  // Fallback for Phase 7 just in case called, though we'll use generateStoryForPhase7
-  if (phase === 7) return { hour: 12, minute: 0 };
-
-  // If minute was not set in case 5, set it using possibleMinutes
-  if (phase !== 5) {
-    minute = possibleMinutes[Math.floor(Math.random() * possibleMinutes.length)];
-  }
-  return { hour, minute };
 };
 
-export interface StoryTask {
-  startTime: { hour: number; minute: number };
-  targetTime: { hour: number; minute: number };
-  storyText: string;
-}
+/** Whether a saved item is something this kind of exercise could really ask. */
+export const isValidReview = ({ kind, hour, minute }: ReviewItem): boolean => {
+  if (!EXERCISES.includes(kind) || !Number.isInteger(hour) || !Number.isInteger(minute)) return false;
+  if (hour < 1 || hour > 23 || minute < 0 || minute > 59) return false;
+  if (kind === EXACT_PHASE) return true;
+  return minute % (kind === SPOKEN_PHASE || kind === 7 ? 15 : 5) === 0;
+};
 
-export const generateStoryForPhase7 = (): StoryTask => {
-  const startHour = Math.floor(Math.random() * 10) + 7; // 7 AM to 16 PM start
-  const startMinutes = [0, 15, 30, 45];
-  const startMinute = startMinutes[Math.floor(Math.random() * startMinutes.length)];
-  
-  const durations = [15, 30, 45, 60];
-  const duration = durations[Math.floor(Math.random() * durations.length)];
-  
-  let targetMinute = startMinute + duration;
-  let targetHour = startHour + Math.floor(targetMinute / 60);
-  targetMinute = targetMinute % 60;
-  
-  const startStr = `${startHour}:${startMinute.toString().padStart(2, '0')}`;
-  
-  const templates = [
+const generateStoryTarget = (): Time => ({ hour: randomInt(10) + 8, minute: pick(QUARTERS) }); // 8:00 to 17:45
+
+/** A word problem whose answer is the given time. */
+const generateStory = (target: Time): string => {
+  const duration = pick([15, 30, 45, 60]);
+  const start = target.hour * 60 + target.minute - duration;
+  const startStr = formatTime({ hour: Math.floor(start / 60), minute: start % 60 });
+
+  return pick([
     `Pouk se začne ob ${startStr} in traja ${duration} minut. Nastavi kazalce na konec pouka!`,
     `Zdaj je ${startStr}. Čez ${duration} minut greš na bajramsko veselico. Ob kateri uri moraš iti?`,
     `Na avtobus čakaš ob ${startStr}. Vožnja traja ${duration} minut. Ob kateri uri prispeš na cilj?`,
@@ -79,60 +120,116 @@ export const generateStoryForPhase7 = (): StoryTask => {
     `Telovadba se začne ob ${startStr} in traja ${duration} minut. Ob kateri uri se konča?`,
     `Zdaj je ${startStr}. Čez ${duration} minut imaš uro plavanja. Kdaj moraš oditi?`,
     `Film se začne ob ${startStr} in traja ${duration} minut. Kdaj se konča?`,
-    `Prijatelj te čaka ob ${startStr}. Skupaj se igrata ${duration} minut. Kdaj se poslovita?`
-  ];
-  
-  const storyText = templates[Math.floor(Math.random() * templates.length)];
-  
+    `Prijatelj te čaka ob ${startStr}. Skupaj se igrata ${duration} minut. Kdaj se poslovita?`,
+  ]);
+};
+
+/** Next or previous hour within the same half of the day (1-12 or 13-23). */
+const neighbourHour = (hour: number): number => {
+  const step = pick([1, -1]);
+  return hour > 12
+    ? ((hour - 13 + step + 11) % 11) + 13
+    : ((hour - 1 + step + 12) % 12) + 1;
+};
+
+/** What a child reads after mixing up the two hands, or null if that isn't a usable answer. */
+const swapHands = ({ hour, minute }: Time): Time | null => {
+  const swappedHour = minute / 5 || 12;
+  if (swappedHour === (hour % 12 || 12)) return null;
+  if (hour > 12 && swappedHour === 12) return null;
+  return { hour: hour > 12 ? swappedHour + 12 : swappedHour, minute: (hour % 12) * 5 };
+};
+
+/**
+ * Two hours combined with two minutes. Every hour and every minute appears twice,
+ * so the options alone don't give the answer away. The wrong values come from real
+ * mistakes: swapped hands, a neighbouring hour, a miscounted minute hand.
+ */
+const combineOptions = (correct: Time, wrong: Time): Time[] =>
+  shuffle([
+    { ...correct },
+    { hour: correct.hour, minute: wrong.minute },
+    { hour: wrong.hour, minute: correct.minute },
+    wrong,
+  ]);
+
+export const generateDigitalOptions = (correct: Time): Time[] =>
+  combineOptions(correct, (Math.random() < 0.5 ? swapHands(correct) : null) ?? {
+    hour: neighbourHour(correct.hour),
+    minute: (correct.minute + pick([5, -5, 10, -10, 15, -15, 30]) + 60) % 60,
+  });
+
+/** For example: četrt na štiri, četrt na tri, tri četrt na štiri, tri četrt na tri. */
+export const generateSpokenOptions = (correct: Time): Time[] =>
+  combineOptions(correct, {
+    hour: neighbourHour(correct.hour),
+    minute: pick(QUARTERS.filter(m => m !== correct.minute)),
+  });
+
+/** A full hour that differs from the target hour, so no task begins already solved. */
+const generateStart = (target: Time): Time => {
+  const offset = randomInt(11) + 1;
+  return { hour: ((target.hour + offset - 1) % 12) + 1, minute: 0 };
+};
+
+const buildTask = (kind: Phase, target: Time, isReview: boolean): Task => {
+  const mode = kind === 6 || (kind === SPOKEN_PHASE && Math.random() < 0.5) ? 'choose' : 'set';
+  const label = kind === SPOKEN_PHASE ? spokenTime : formatDigital;
+  const options =
+    mode === 'set' ? [] : kind === SPOKEN_PHASE ? generateSpokenOptions(target) : generateDigitalOptions(target);
+
   return {
-    startTime: { hour: startHour, minute: startMinute },
-    targetTime: { hour: targetHour > 24 ? targetHour - 24 : targetHour, minute: targetMinute },
-    storyText
+    kind,
+    mode,
+    target,
+    start: generateStart(target),
+    options: options.map(time => ({ time, label: label(time) })),
+    story: kind === 7 ? generateStory(target) : '',
+    isReview,
   };
 };
 
-export const generateMultipleChoiceOptions = (correctTime: { hour: number; minute: number }): { hour: number; minute: number }[] => {
-  const options = [{ ...correctTime }];
-  
-  while (options.length < 4) {
-    let wrongHour = correctTime.hour;
-    let wrongMinute = correctTime.minute;
-    
-    const r = Math.random();
-    if (r < 0.33) {
-      wrongHour = (wrongHour % 24) + 1; // +1 hour 
-    } else if (r < 0.66) {
-      wrongHour = wrongHour - 1;
-      if (wrongHour < 0) wrongHour = 23; // -1 hour
-    } else {
-      wrongMinute = (wrongMinute + 15) % 60; // shift minutes
-    }
-    
-    if (!options.some(opt => opt.hour === wrongHour && opt.minute === wrongMinute)) {
-      options.push({ hour: wrongHour, minute: wrongMinute });
-    }
+const generateTarget = (kind: Phase): Time =>
+  kind === 7 ? generateStoryTarget() : generateTimeForPhase(kind);
+
+interface TaskContext {
+  /** Tasks answered wrong earlier; they come back more often. */
+  review?: readonly ReviewItem[];
+  /** The task just finished, so it isn't repeated right away. */
+  previous?: Task;
+}
+
+export const createTask = (phase: Phase, { review = [], previous }: TaskContext = {}): Task => {
+  const isRepeat = (kind: Phase, time: Time) =>
+    previous !== undefined && previous.kind === kind && sameFace(previous.target, time);
+
+  let kinds: readonly Phase[] = [phase];
+  let due: ReviewItem[] = [];
+  if (phase === SPEEDRUN_PHASE) {
+    kinds = EXERCISES.filter(k => k !== EXACT_PHASE); // too slow for a race
+  } else {
+    if (phase === MIXED_PHASE) kinds = EXERCISES;
+    due = review.filter(item => kinds.includes(item.kind) && !isRepeat(item.kind, item));
   }
 
-  return options.sort(() => Math.random() - 0.5);
+  if (due.length > 0 && Math.random() < REVIEW_CHANCE) {
+    const { kind, hour, minute } = pick(due);
+    return buildTask(kind, { hour, minute }, true);
+  }
+
+  const kind = pick(kinds);
+  let target = generateTarget(kind);
+  while (isRepeat(kind, target)) target = generateTarget(kind);
+  return buildTask(kind, target, false);
 };
 
-export const checkTimeMatch = (
-  userTime: { hour: number; minute: number },
-  targetTime: { hour: number; minute: number }
-): boolean => {
-  // We consider it a match if they are roughly the same
-  // In a 12-hour clock, hour 12 is same as hour 0 for modulo math, but we use 1-12.
-  const userH = userTime.hour % 12 === 0 ? 12 : userTime.hour % 12;
-  const targetH = targetTime.hour % 12 === 0 ? 12 : targetTime.hour % 12;
+/** Setting the hands is judged by the face; a digital answer must match exactly. */
+export const isCorrect = (task: Task, answer: Time): boolean =>
+  task.mode === 'choose'
+    ? answer.hour === task.target.hour && answer.minute === task.target.minute
+    : sameFace(answer, task.target);
 
-  // We should allow small snap tolerances if necessary, but since our UI will snap the hands,
-  // exact match is fine.
-  return userH === targetH && userTime.minute === targetTime.minute;
-};
+export const formatTime = ({ hour, minute }: Time): string =>
+  `${hour}:${minute.toString().padStart(2, '0')}`;
 
-// Formats time for display
-export const formatTimeStr = (hour: number, minute: number): string => {
-  const hDisplay = hour.toString();
-  const mDisplay = minute.toString().padStart(2, '0');
-  return `${hDisplay}:${mDisplay}`;
-};
+export const formatDigital = (time: Time): string => formatTime(time).padStart(5, '0');

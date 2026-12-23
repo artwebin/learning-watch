@@ -7,7 +7,7 @@ class AudioEngine {
   private getContext() {
     if (!this.ctx) {
       // Create context on first use to comply with browser autoplay policies
-      this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      this.ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume();

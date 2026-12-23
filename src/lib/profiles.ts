@@ -1,0 +1,196 @@
+import { isUnlocked, isValidReview, PHASES, type Phase, type ReviewItem } from '../engine/gameEngine';
+import { latestDays, MAX_RECENT, MAX_REVIEW, newProgress, type Progress } from '../engine/progress';
+
+/** Player profiles, kept only in this browser's localStorage. */
+export interface Profile {
+  id: string;
+  name: string;
+  avatar: string;
+  /** Read every task aloud, for children who don't read yet. */
+  readAloud: boolean;
+  progress: Progress;
+}
+
+export interface ProfileStore {
+  version: 1;
+  activeId: string | null;
+  /** Belongs to the device, not to a child: silences effects and reading. */
+  muted: boolean;
+  profiles: Profile[];
+}
+
+export const STORAGE_KEY = 'watchProfiles';
+export const DAMAGED_KEY = 'watchProfiles_damaged';
+/** Single-player save used before profiles existed. */
+export const LEGACY_KEY = 'watchGameProgression';
+
+export const MAX_NAME_LENGTH = 20;
+export const AVATARS = ['🦊', '🐼', '🦁', '🐸', '🐰', '🦄', '🐯', '🐙', '🦉', '🐬', '🐢', '🦖'];
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+const toCount = (v: unknown): number =>
+  typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+
+const toPhase = (v: unknown): Phase => PHASES.find(p => p === v) ?? 1;
+
+const parseReview = (raw: unknown): ReviewItem[] =>
+  (Array.isArray(raw) ? raw : [])
+    .filter(isRecord)
+    .map(({ kind, hour, minute }) => ({ kind, hour, minute }) as ReviewItem)
+    .filter(isValidReview)
+    .slice(-MAX_REVIEW);
+
+const parseRecent = (raw: unknown): Progress['recent'] => {
+  if (!isRecord(raw)) return {};
+  const entries = PHASES.map(p => {
+    const answers = raw[p];
+    return [p, Array.isArray(answers) ? answers.map(a => a === true).slice(-MAX_RECENT) : []] as const;
+  });
+  return Object.fromEntries(entries.filter(([, answers]) => answers.length > 0));
+};
+
+const parseDays = (raw: unknown): Record<string, number> =>
+  latestDays(Object.fromEntries(
+    Object.entries(isRecord(raw) ? raw : {})
+      .filter(([day, count]) => /^\d{4}-\d{2}-\d{2}$/.test(day) && toCount(count) > 0)
+      .map(([day, count]) => [day, toCount(count)]),
+  ));
+
+/** Accepts anything and returns progress the game can safely use. */
+const parseProgress = (raw: unknown): Progress => {
+  if (!isRecord(raw)) return newProgress();
+  const maxUnlockedPhase = toPhase(raw.maxUnlockedPhase);
+  const currentPhase = toPhase(raw.currentPhase);
+  const wins = isRecord(raw.phaseWins) ? raw.phaseWins : {};
+  return {
+    maxUnlockedPhase,
+    currentPhase: isUnlocked(currentPhase, maxUnlockedPhase) ? currentPhase : maxUnlockedPhase,
+    score: toCount(raw.score),
+    phaseWins: Object.fromEntries(PHASES.filter(p => toCount(wins[p])).map(p => [p, toCount(wins[p])])),
+    speedrunHighscore: toCount(raw.speedrunHighscore),
+    review: parseReview(raw.review),
+    recent: parseRecent(raw.recent),
+    days: parseDays(raw.days),
+  };
+};
+
+const cleanName = (name: unknown): string =>
+  typeof name === 'string' ? name.trim().slice(0, MAX_NAME_LENGTH).trim() : '';
+
+const parseProfile = (raw: unknown): Profile | null => {
+  if (!isRecord(raw) || typeof raw.id !== 'string' || !raw.id) return null;
+  const name = cleanName(raw.name);
+  if (!name) return null;
+  const avatar = AVATARS.find(a => a === raw.avatar) ?? AVATARS[0];
+  return { id: raw.id, name, avatar, readAloud: raw.readAloud === true, progress: parseProgress(raw.progress) };
+};
+
+const parseStore = (text: string): ProfileStore | null => {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!isRecord(raw) || !Array.isArray(raw.profiles)) return null;
+
+  const profiles: Profile[] = [];
+  for (const item of raw.profiles) {
+    const profile = parseProfile(item);
+    if (profile && !profiles.some(p => p.id === profile.id)) profiles.push(profile);
+  }
+  const activeId = profiles.some(p => p.id === raw.activeId) ? (raw.activeId as string) : null;
+  return { version: 1, activeId, muted: raw.muted === true, profiles };
+};
+
+// Not crypto.randomUUID: it is missing when the app is opened over plain http on a home network.
+const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+const emptyStore = (): ProfileStore => ({ version: 1, activeId: null, muted: false, profiles: [] });
+
+export const nameTaken = (store: ProfileStore, name: string): boolean =>
+  store.profiles.some(p => p.name.toLowerCase() === cleanName(name).toLowerCase());
+
+/** Adds a profile and makes it the active one. */
+export const addProfile = (
+  store: ProfileStore, name: string, avatar: string, progress = newProgress(),
+): ProfileStore => {
+  const profile: Profile = { id: newId(), name: cleanName(name), avatar, readAloud: false, progress };
+  return { ...store, activeId: profile.id, profiles: [...store.profiles, profile] };
+};
+
+export const removeProfile = (store: ProfileStore, id: string): ProfileStore => ({
+  ...store,
+  activeId: store.activeId === id ? null : store.activeId,
+  profiles: store.profiles.filter(p => p.id !== id),
+});
+
+const migrateLegacy = (text: string | null): ProfileStore => {
+  if (!text) return emptyStore();
+  try {
+    const raw: unknown = JSON.parse(text);
+    if (!isRecord(raw) || !cleanName(raw.playerName)) return emptyStore();
+    return addProfile(emptyStore(), cleanName(raw.playerName), AVATARS[0], parseProgress(raw));
+  } catch {
+    return emptyStore();
+  }
+};
+
+export const loadStore = (): ProfileStore => {
+  try {
+    const text = localStorage.getItem(STORAGE_KEY);
+    if (text === null) return migrateLegacy(localStorage.getItem(LEGACY_KEY));
+    const store = parseStore(text);
+    if (store) return store;
+    localStorage.setItem(DAMAGED_KEY, text); // keep it, the next save overwrites the original
+  } catch {
+    // Storage is blocked; saveStore reports it.
+  }
+  return emptyStore();
+};
+
+/** Returns false when the browser refuses to store the data. */
+export const saveStore = (store: ProfileStore): boolean => {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const exportStore = (store: ProfileStore): string =>
+  JSON.stringify({ ...store, activeId: null }, null, 2);
+
+/**
+ * Adds the profiles from a backup file. If the same profile is on both sides, the one
+ * with more stars stays, so an old backup can't undo newer progress.
+ * Returns null when the file isn't a backup.
+ */
+export const importProfiles = (store: ProfileStore, text: string): ProfileStore | null => {
+  const incoming = parseStore(text);
+  if (!incoming || incoming.profiles.length === 0) return null;
+
+  let result = store;
+  for (const profile of incoming.profiles) {
+    const existing = result.profiles.find(p => p.id === profile.id);
+    if (existing) {
+      if (profile.progress.score > existing.progress.score) {
+        result = {
+          ...result,
+          profiles: result.profiles.map(p =>
+            p.id === profile.id ? { ...p, progress: profile.progress } : p),
+        };
+      }
+      continue;
+    }
+    let name = profile.name;
+    for (let n = 2; nameTaken(result, name); n++) {
+      name = `${profile.name.slice(0, MAX_NAME_LENGTH - 4)} ${n}`;
+    }
+    result = { ...result, profiles: [...result.profiles, { ...profile, name }] };
+  }
+  return result;
+};

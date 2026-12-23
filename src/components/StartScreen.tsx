@@ -1,206 +1,184 @@
-import React, { useState } from 'react';
-import { registerStudent, loginStudent } from '../lib/supabaseClient';
-import type { GameState } from '../hooks/useGameState';
-import type { Phase } from '../engine/gameEngine';
-import '../index.css';
+import { useRef, useState } from 'react';
+import {
+  AVATARS, exportStore, importProfiles, MAX_NAME_LENGTH, nameTaken, type Profile, type ProfileStore,
+} from '../lib/profiles';
+import { stageNumber } from '../engine/gameEngine';
+import { promptInstall, useInstalled } from '../lib/install';
+import { InstallPanel } from './InstallPanel';
+import { ParentPanel } from './ParentPanel';
+import { BigButton, Modal } from './ui';
 
 interface Props {
-  onStart: (loadedState: Partial<GameState> & { playerName: string }) => void;
+  store: ProfileStore;
+  onSelect: (id: string) => void;
+  onCreate: (name: string, avatar: string) => void;
+  onRemove: (id: string) => void;
+  onImport: (store: ProfileStore) => void;
 }
 
-type Mode = 'choose' | 'register' | 'login';
-type Status = 'idle' | 'loading' | 'error';
-
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  padding: '1rem 1.5rem',
-  fontSize: '1.2rem',
-  borderRadius: '16px',
-  border: '2px solid rgba(0,0,0,0.1)',
-  outline: 'none',
-  fontFamily: "'Outfit', sans-serif",
-  fontWeight: 700,
-  boxSizing: 'border-box',
+const downloadBackup = (store: ProfileStore) => {
+  const url = URL.createObjectURL(new Blob([exportStore(store)], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `ucenje-ure-${new Date().toLocaleDateString('sv')}.json`; // 2026-01-31
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
-export const StartScreen: React.FC<Props> = ({ onStart }) => {
-  const [mode, setMode] = useState<Mode>('choose');
+const NewProfileForm = ({ store, onCreate, onCancel }: {
+  store: ProfileStore; onCreate: Props['onCreate']; onCancel?: () => void;
+}) => {
   const [name, setName] = useState('');
-  const [password, setPassword] = useState('');
-  const [status, setStatus] = useState<Status>('idle');
-  const [errorMsg, setErrorMsg] = useState('');
-  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [avatar, setAvatar] = useState(() => {
+    const used = store.profiles.map(p => p.avatar);
+    return AVATARS.find(a => !used.includes(a)) ?? AVATARS[0];
+  });
+  const taken = nameTaken(store, name);
 
-  const reset = (newMode: Mode) => {
-    setMode(newMode);
-    setErrorMsg('');
-    setSuggestions([]);
-    setStatus('idle');
-  };
-
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || !password.trim()) return;
-    setStatus('loading');
-    setErrorMsg('');
-    setSuggestions([]);
-    try {
-      const result = await registerStudent(name.trim(), password);
-      if (result.ok) {
-        onStart({ playerName: result.student.name });
-      } else {
-        setSuggestions(result.suggestions);
-        setErrorMsg(`Ime "${name.trim()}" je že zasedeno!`);
-        setStatus('error');
-      }
-    } catch {
-      setErrorMsg('Napaka pri povezavi. Preveri internet in poskusi znova.');
-      setStatus('error');
-    }
-  };
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || !password.trim()) return;
-    setStatus('loading');
-    setErrorMsg('');
-    try {
-      const result = await loginStudent(name.trim(), password);
-      if (result.ok) {
-        const s = result.student;
-        onStart({
-          playerName: s.name,
-          maxUnlockedPhase: s.max_unlocked_phase as Phase,
-          currentPhase: s.current_phase as Phase,
-          score: s.score,
-          level: s.level,
-          phaseWins: s.phase_wins as Partial<Record<Phase, number>>,
-          speedrunHighscore: s.speedrun_highscore,
-        });
-      } else if (result.reason === 'not_found') {
-        setErrorMsg(`Učenec z imenom "${name.trim()}" ne obstaja. Najprej se registriraj!`);
-        setStatus('error');
-      } else {
-        setErrorMsg('Napačno geslo! Poskusi znova. 🔐');
-        setStatus('error');
-      }
-    } catch {
-      setErrorMsg('Napaka pri povezavi. Preveri internet in poskusi znova.');
-      setStatus('error');
-    }
-  };
-
-  const isLoading = status === 'loading';
-
-  // ---- Choose screen ----
-  if (mode === 'choose') {
-    return (
-      <div className="start-screen-overlay">
-        <div className="info-column start-modal" style={{ gap: '1.5rem', textAlign: 'center' }}>
-          <h1 className="task-title" style={{ fontSize: '3.5rem' }}>Učenje Ure! 🕒</h1>
-          <p style={{ fontSize: '1.2rem', fontWeight: 600, color: 'var(--text-dark)', margin: 0 }}>
-            Si že bil tukaj ali pa si nov?
-          </p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%' }}>
-            <button className="submit-btn btn-success" onClick={() => reset('login')}>
-              <span className="btn-content">🔑 Že imam račun — Prijavi me</span>
-              <div className="btn-shadow"></div>
-            </button>
-            <button className="submit-btn btn-primary" onClick={() => reset('register')}>
-              <span className="btn-content" style={{ color: 'white' }}>✨ Sem nov — Ustvari račun</span>
-              <div className="btn-shadow"></div>
-            </button>
-          </div>
-        </div>
+  return (
+    <form
+      className="profile-form"
+      onSubmit={e => {
+        e.preventDefault();
+        if (name.trim() && !taken) onCreate(name, avatar);
+      }}
+    >
+      <p id="avatar-label">Izberi svojo sličico in vpiši ime:</p>
+      <div className="avatar-grid" role="group" aria-labelledby="avatar-label">
+        {AVATARS.map(a => (
+          <button
+            type="button"
+            key={a}
+            className={`avatar-btn ${a === avatar ? 'selected' : ''}`}
+            aria-pressed={a === avatar}
+            onClick={() => setAvatar(a)}
+          >
+            {a}
+          </button>
+        ))}
       </div>
+      <input
+        type="text"
+        className="name-input"
+        value={name}
+        onChange={e => setName(e.target.value)}
+        maxLength={MAX_NAME_LENGTH}
+        placeholder="Tvoje ime ..."
+        aria-label="Ime"
+        autoComplete="off"
+        autoFocus
+      />
+      {taken && <p className="form-error" role="alert">To ime že obstaja. Izberi drugo ali dodaj še eno črko.</p>}
+      <BigButton type="submit" variant="success" disabled={!name.trim() || taken}>Začni</BigButton>
+      {onCancel && <button type="button" className="text-btn" onClick={onCancel}>← Nazaj</button>}
+    </form>
+  );
+};
+
+export const StartScreen = ({ store, onSelect, onCreate, onRemove, onImport }: Props) => {
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [toRemove, setToRemove] = useState<Profile | null>(null);
+  const [message, setMessage] = useState('');
+  const [panel, setPanel] = useState<'report' | 'install' | null>(null);
+  const installed = useInstalled();
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const hasProfiles = store.profiles.length > 0;
+
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    const text = await file.text().catch(() => '');
+    input.value = ''; // the same file can be chosen again
+    const next = importProfiles(store, text);
+    if (next) onImport(next);
+    setMessage(next ? 'Kopija je naložena. ✅' : 'Ta datoteka ni kopija napredka. ⚠️');
+  };
+
+  if (toRemove) {
+    return (
+      <Modal label="Izbriši igralca" accent="var(--btn-fail)">
+        <div className="modal-emoji">{toRemove.avatar}</div>
+        <h1 className="task-title">Izbrišem: {toRemove.name}?</h1>
+        <p>Izgubi se ves napredek (⭐ {toRemove.progress.score}). Tega ni mogoče razveljaviti.</p>
+        <div className="button-row">
+          <BigButton onClick={() => setToRemove(null)}>Prekliči</BigButton>
+          <BigButton
+            variant="fail"
+            onClick={() => {
+              onRemove(toRemove.id);
+              setToRemove(null);
+              setEditing(false);
+            }}
+          >
+            Izbriši
+          </BigButton>
+        </div>
+      </Modal>
     );
   }
 
-  const isRegister = mode === 'register';
-
   return (
     <div className="start-screen-overlay">
-      <div className="info-column start-modal" style={{ gap: '1.25rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <button
-            onClick={() => reset('choose')}
-            style={{ background: 'rgba(0,0,0,0.07)', border: 'none', borderRadius: '50%', width: '40px', height: '40px', cursor: 'pointer', fontSize: '1.2rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-          >←</button>
-          <h1 className="task-title" style={{ fontSize: '2.5rem', margin: 0 }}>
-            {isRegister ? '✨ Nov račun' : '🔑 Prijava'}
-          </h1>
-        </div>
+      <div className="info-column start-modal start-profiles">
+        <h1 className="task-title">Učenje ure! 🕒</h1>
 
-        {/* Error message */}
-        {status === 'error' && (
-          <div style={{ background: '#FFF3CD', border: '2px solid #FFC107', borderRadius: '16px', padding: '1rem 1.5rem', color: '#664D03', fontWeight: 700 }}>
-            ⚠️ {errorMsg}
-            {suggestions.length > 0 && (
-              <div style={{ marginTop: '0.75rem' }}>
-                <div style={{ fontSize: '0.95rem', marginBottom: '0.5rem' }}>💡 Prosta imena:</div>
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  {suggestions.map(s => (
-                    <button key={s} type="button"
-                      onClick={() => { setName(s); setErrorMsg(''); setSuggestions([]); setStatus('idle'); }}
-                      style={{ background: '#4F46E5', color: 'white', border: 'none', borderRadius: '100px', padding: '0.4rem 1rem', fontWeight: 800, cursor: 'pointer', fontSize: '1rem' }}>
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+        {!hasProfiles || adding ? (
+          <NewProfileForm store={store} onCreate={onCreate} onCancel={hasProfiles ? () => setAdding(false) : undefined} />
+        ) : (
+          <>
+            <p>{editing ? 'Koga želiš izbrisati?' : 'Kdo se bo učil?'}</p>
+            <div className="profile-grid">
+              {store.profiles.map(p => (
+                <button
+                  type="button"
+                  key={p.id}
+                  className={`profile-card ${editing ? 'removable' : ''}`}
+                  onClick={() => (editing ? setToRemove(p) : onSelect(p.id))}
+                >
+                  <span className="profile-avatar">{p.avatar}</span>
+                  <span className="profile-name">{p.name}</span>
+                  <span className="profile-score">
+                    {editing ? '🗑️ Izbriši' : `⭐ ${p.progress.score} · Stopnja ${stageNumber(p.progress.maxUnlockedPhase)}`}
+                  </span>
+                </button>
+              ))}
+              {!editing && (
+                <button type="button" className="profile-card profile-add" onClick={() => setAdding(true)}>
+                  <span className="profile-avatar">➕</span>
+                  <span className="profile-name">Nov igralec</span>
+                </button>
+              )}
+            </div>
+          </>
         )}
 
-        <form onSubmit={isRegister ? handleRegister : handleLogin}
-          style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div>
-            <label style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-dark)', marginBottom: '0.4rem', display: 'block' }}>
-              👤 Tvoje ime
-            </label>
-            <input
-              type="text"
-              value={name}
-              onChange={e => { setName(e.target.value); if (status === 'error') setStatus('idle'); }}
-              placeholder="Npr. Luka"
-              style={inputStyle}
-              autoFocus
-              disabled={isLoading}
-            />
-          </div>
-          <div>
-            <label style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-dark)', marginBottom: '0.4rem', display: 'block' }}>
-              🔐 {isRegister ? 'Izberi geslo' : 'Geslo'}
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              placeholder={isRegister ? 'Npr. mačka ali 1234' : 'Tvoje geslo'}
-              style={inputStyle}
-              disabled={isLoading}
-            />
-            {isRegister && (
-              <p style={{ fontSize: '0.9rem', color: 'gray', margin: '0.4rem 0 0 0.5rem', fontWeight: 600 }}>
-                Zapomni si ga — brez gesla se ne boš mogel prijaviti!
-              </p>
+        {!adding && (
+          <div className="parent-tools">
+            <span>Za starše:</span>
+            {hasProfiles && <button type="button" className="text-btn" onClick={() => setPanel('report')}>Pregled napredka</button>}
+            {hasProfiles && <button type="button" className="text-btn" onClick={() => downloadBackup(store)}>Shrani kopijo</button>}
+            <button type="button" className="text-btn" onClick={() => fileInput.current?.click()}>Naloži kopijo</button>
+            {hasProfiles && (
+              <button type="button" className="text-btn" onClick={() => setEditing(!editing)}>
+                {editing ? 'Končaj' : 'Izbriši igralca'}
+              </button>
             )}
+            {!installed && (
+              <button type="button" className="text-btn" onClick={() => promptInstall() || setPanel('install')}>
+                Namesti aplikacijo
+              </button>
+            )}
+            <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={handleFile} />
           </div>
-
-          <div className="control-panel" style={{ marginTop: '0.5rem' }}>
-            <button
-              type="submit"
-              disabled={!name.trim() || !password.trim() || isLoading}
-              className={`submit-btn ${isRegister ? 'btn-primary' : 'btn-success'}`}
-            >
-              <span className="btn-content" style={isRegister ? { color: 'white' } : {}}>
-                {isLoading ? '⏳ Preverjam...' : isRegister ? '✨ Ustvari račun' : '🔑 Prijavi se'}
-              </span>
-              <div className="btn-shadow"></div>
-            </button>
-          </div>
-        </form>
+        )}
+        {message && <p className="form-message" role="status">{message}</p>}
       </div>
+
+      {panel === 'report' && <ParentPanel profiles={store.profiles} onClose={() => setPanel(null)} />}
+      {panel === 'install' && <InstallPanel onClose={() => setPanel(null)} />}
     </div>
   );
 };
