@@ -365,7 +365,7 @@
   .hub-main .game-cards { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(104px, 1fr); max-height: none; }
 }
 
-@media (max-width: 600px) and (orientation: portrait), (max-height: 800px) and (orientation: landscape) {
+@media (max-width: 600px) and (orientation: portrait), (max-height: 600px) and (orientation: landscape) {
   .playground > .tika-says { display: none; }
   .hub-main .game-card { display: grid; grid-template: 1fr auto auto 1fr / 45% minmax(0, 1fr); column-gap: 0.9rem; padding: 0.45rem; font-size: 0.95rem; text-align: left; }
   .game-card .game-art { grid-row: 1 / 5; height: 100%; }
@@ -489,7 +489,7 @@
 .game-card:disabled { background: #F1F5F9; cursor: default; transform: none; }
 .game-card:disabled .game-art { filter: grayscale(0.8); opacity: 0.55; }
 .game-card > .card-mark { position: absolute; top: 1rem; right: 1rem; width: 2.8rem; height: 2.8rem; padding: 0.35rem; border-radius: 50%; background: white; box-shadow: 0 3px 0 rgba(30,27,75,0.15); }
-@media (min-width: 901px) { .playground .game-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 901px) and (min-height: 601px) { .playground .game-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 .mission { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; flex-shrink: 0; gap: 1.1rem; padding: 0.6rem 1.4rem 0.6rem 1rem; border-radius: 1.75rem; background: linear-gradient(#5B53F0, #4338CA); box-shadow: 0 6px 0 #312E81; color: white; }
 .mission > .tika { height: 5.6rem; }
@@ -616,7 +616,7 @@
   .round-end { gap: 0.8rem; }
 }
 
-@media (max-height: 800px) and (orientation: landscape) {
+@media (max-height: 600px) and (orientation: landscape) {
   .game-card > .card-mark { top: 0.8rem; right: auto; left: 0.8rem; width: 2.2rem; height: 2.2rem; padding: 0.25rem; }
 }
 
