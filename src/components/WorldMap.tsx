@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PHASE_NAMES, PLACES } from '../content';
 import { isUnlocked, PHASES, SPEEDRUN_PHASE, stageNumber, WINS_TO_UNLOCK, type Phase } from '../engine/gameEngine';
-import type { Outfit } from '../engine/outfit';
+import { ownedGear, type Outfit } from '../engine/outfit';
 import { isPhaseFinished } from '../engine/progress';
 import type { Profile } from '../lib/profiles';
 import { Tika } from './Tika';
@@ -32,16 +32,19 @@ interface Props {
   onPlay: (phase: Phase) => void;
   onLesson: (phase: Phase) => void;
   onOutfitChange: (outfit: Outfit) => void;
+  onWardrobeSeen: () => void;
   onPlayground: () => void;
+  onMyDay: () => void;
   onSwitchPlayer: () => void;
   onSay: (text: string) => void;
 }
 
-export const WorldMap = ({ profile, arrivingFrom, onPlay, onLesson, onOutfitChange, onPlayground, onSwitchPlayer, onSay }: Props) => {
+export const WorldMap = ({ profile, arrivingFrom, onPlay, onLesson, onOutfitChange, onWardrobeSeen, onPlayground, onMyDay, onSwitchPlayer, onSay }: Props) => {
   const { progress } = profile;
   const [selected, setSelected] = useState<Phase>(arrivingFrom ?? progress.currentPhase);
   const [dressing, setDressing] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
+  const newGear = ownedGear(progress).filter(g => !profile.seenGear.includes(g.id)).length;
   const place = PLACES[selected];
   const tika = spot(PHASES.indexOf(selected));
 
@@ -68,8 +71,14 @@ export const WorldMap = ({ profile, arrivingFrom, onPlay, onLesson, onOutfitChan
           <span className="emoji">⭐</span>
           <span>{progress.score}</span>
         </div>
-        <button type="button" className="badge map-dress" onClick={() => setDressing(true)}>👒 Obleci Tiko</button>
-        <button type="button" className="badge map-dress" onClick={onPlayground}>🎡 Igrišče</button>
+        <div className="map-links">
+          <button type="button" className="badge map-dress" onClick={() => setDressing(true)}>
+            👒 Omara
+            {newGear > 0 && <span className="new-count" role="img" aria-label={`Novo: ${newGear}`}>{newGear}</span>}
+          </button>
+          <button type="button" className="badge map-dress" onClick={onPlayground}>🎡 Igrišče</button>
+          <button type="button" className="badge map-dress" onClick={onMyDay}>☀️ Moj dan</button>
+        </div>
         <button type="button" className="menu-btn menu-switch" onClick={onSwitchPlayer} title="Zamenjaj igralca" aria-label="Zamenjaj igralca">
           <SwitchPlayerIcon size={22} />
         </button>
@@ -130,7 +139,14 @@ export const WorldMap = ({ profile, arrivingFrom, onPlay, onLesson, onOutfitChan
       </footer>
 
       {dressing && (
-        <Wardrobe score={progress.score} outfit={profile.outfit} onChange={onOutfitChange} onClose={() => setDressing(false)} />
+        <Wardrobe
+          profile={profile}
+          onChange={onOutfitChange}
+          onClose={() => {
+            onWardrobeSeen();
+            setDressing(false);
+          }}
+        />
       )}
     </div>
   );

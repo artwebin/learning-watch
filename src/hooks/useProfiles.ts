@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { audio } from '../engine/audioEngine';
-import type { Outfit } from '../engine/outfit';
+import type { Chore } from '../engine/chores';
+import { ownedGear, type Outfit } from '../engine/outfit';
 import type { Progress } from '../engine/progress';
 import type { Routine } from '../engine/routine';
 import { addProfile, loadStore, removeProfile, saveStore, type Profile, type ProfileStore } from '../lib/profiles';
@@ -32,6 +33,11 @@ export function useProfiles() {
       updateActive(p => ({ ...p, progress: update(p.progress) })),
     setReadAloud: (readAloud: boolean) => updateActive(p => ({ ...p, readAloud })),
     setOutfit: (outfit: Outfit) => updateActive(p => ({ ...p, outfit })),
+    markGearSeen: () => updateActive(p => ({ ...p, seenGear: ownedGear(p.progress).map(g => g.id) })),
+    setChores: (id: string, chores: Chore[] | null) => setStore(prev => ({
+      ...prev,
+      profiles: prev.profiles.map(p => (p.id === id ? { ...p, chores } : p)),
+    })),
     setRoutine: (id: string, routine: Routine) => setStore(prev => ({
       ...prev,
       profiles: prev.profiles.map(p => (p.id === id ? { ...p, routine } : p)),

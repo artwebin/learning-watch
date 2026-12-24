@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import type { Outfit } from '../../engine/outfit';
 import type { GameKey } from '../../engine/progress';
 import type { Profile } from '../../lib/profiles';
+import { PlayScreen } from '../ui';
 import { Duel } from './Duel';
 import { Memory } from './Memory';
 import { SortDay } from './SortDay';
@@ -59,13 +60,3 @@ export const Playground = ({ profile, rivals, onSay, onResult, onClose }: Props)
     </PlayScreen>
   );
 };
-
-export const PlayScreen = ({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) => (
-  <div className="play-screen" role="dialog" aria-modal="true" aria-label={title}>
-    <header className="play-header">
-      <button type="button" className="play-back" onClick={onBack}>← Nazaj</button>
-      <h1>{title}</h1>
-    </header>
-    <div className="play-body">{children}</div>
-  </div>
-);

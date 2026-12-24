@@ -6,6 +6,8 @@ import { lastWeek, skillReport, weakSkills, type Rating } from '../engine/report
 import { spokenTime } from '../engine/slovenianTime';
 import type { Routine } from '../engine/routine';
 import type { Profile } from '../lib/profiles';
+import type { Chore } from '../engine/chores';
+import { ChoreEditor } from './ChoreEditor';
 import { RoutineEditor } from './RoutineEditor';
 import { Panel } from './ui';
 
@@ -103,11 +105,14 @@ const Report = ({ profile }: { profile: Profile }) => {
   );
 };
 
-export const ParentPanel = ({ profiles, onRoutineChange, onClose }: {
-  profiles: Profile[]; onRoutineChange: (id: string, routine: Routine) => void; onClose: () => void;
+export const ParentPanel = ({ profiles, onRoutineChange, onChoresChange, onClose }: {
+  profiles: Profile[];
+  onRoutineChange: (id: string, routine: Routine) => void;
+  onChoresChange: (id: string, chores: Chore[] | null) => void;
+  onClose: () => void;
 }) => {
   const [shownId, setShownId] = useState(profiles[0].id);
-  const [section, setSection] = useState<'progress' | 'day'>('progress');
+  const [section, setSection] = useState<'progress' | 'day' | 'chores'>('progress');
   const shown = profiles.find(p => p.id === shownId) ?? profiles[0];
 
   return (
@@ -125,9 +130,11 @@ export const ParentPanel = ({ profiles, onRoutineChange, onClose }: {
       <div className="child-tabs" role="group" aria-label="Prikaz">
         <button type="button" className={section === 'progress' ? 'selected' : ''} aria-pressed={section === 'progress'} onClick={() => setSection('progress')}>Napredek</button>
         <button type="button" className={section === 'day' ? 'selected' : ''} aria-pressed={section === 'day'} onClick={() => setSection('day')}>Otrokov dan</button>
+        <button type="button" className={section === 'chores' ? 'selected' : ''} aria-pressed={section === 'chores'} onClick={() => setSection('chores')}>Opravila</button>
       </div>
       {section === 'progress'
         ? <Report profile={shown} />
+        : section === 'chores' ? <ChoreEditor key={shown.id} chores={shown.chores} onChange={chores => onChoresChange(shown.id, chores)} />
         : <RoutineEditor key={shown.id} routine={shown.routine} onChange={routine => onRoutineChange(shown.id, routine)} />}
     </Panel>
   );

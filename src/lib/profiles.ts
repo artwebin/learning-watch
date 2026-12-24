@@ -1,7 +1,10 @@
 import type { Time } from '../engine/clockMath';
 import { isUnlocked, isValidReview, PHASES, type Phase, type ReviewItem } from '../engine/gameEngine';
 import { DAY_EVENTS, isTimeOfDay, type Routine } from '../engine/routine';
-import { GEAR, type Outfit } from '../engine/outfit';
+import {
+  CHORE_EMOJI, MAX_CHORE_LABEL, MAX_CHORES, USUAL_CHORES, type Chore,
+} from '../engine/chores';
+import { FIRST_GEAR, GEAR, type Outfit } from '../engine/outfit';
 import { GAME_KEYS, latestDays, MAX_RECENT, MAX_REVIEW, newProgress, type Progress } from '../engine/progress';
 
 /** Player profiles, kept only in this browser's localStorage. */
@@ -15,6 +18,10 @@ export interface Profile {
   routine: Routine;
   /** What Tika the owl wears. */
   outfit: Outfit;
+  /** Things in the wardrobe the child has already looked at; the others are marked as new. */
+  seenGear: string[];
+  /** The family's own list; null means the usual one. */
+  chores: Chore[] | null;
   progress: Progress;
 }
 
@@ -91,6 +98,33 @@ const parseOutfit = (raw: unknown): Outfit =>
     GEAR.filter(g => isRecord(raw) && raw[g.slot] === g.id).map(g => [g.slot, g.id]),
   );
 
+const textsIn = (raw: unknown): string[] =>
+  Array.isArray(raw) ? raw.filter(v => typeof v === 'string') : [];
+
+const parseSeenGear = (raw: unknown): string[] => {
+  const seen = Array.isArray(raw) ? textsIn(raw) : FIRST_GEAR;
+  return GEAR.filter(g => seen.includes(g.id)).map(g => g.id);
+};
+
+const parseChores = (raw: unknown): Chore[] | null => {
+  if (!Array.isArray(raw)) return null;
+  const emoji = [...CHORE_EMOJI, ...USUAL_CHORES.map(c => c.emoji)];
+  const chores: Chore[] = [];
+  for (const item of raw.filter(isRecord)) {
+    const label = typeof item.label === 'string' ? item.label.trim().slice(0, MAX_CHORE_LABEL) : '';
+    if (!label || typeof item.id !== 'string' || chores.some(c => c.id === item.id)) continue;
+    const when = item.when === 'evening' ? 'evening' : 'morning';
+    if (chores.filter(c => c.when === when).length >= MAX_CHORES) continue;
+    chores.push({ id: item.id, label, when, emoji: emoji.find(e => e === item.emoji) ?? CHORE_EMOJI[0] });
+  }
+  return chores;
+};
+
+const parseChoreDay = (raw: unknown): Progress['chores'] =>
+  isRecord(raw) && typeof raw.day === 'string'
+    ? { day: raw.day, done: textsIn(raw.done), finished: textsIn(raw.finished) }
+    : { day: '', done: [], finished: [] };
+
 /** Accepts anything and returns progress the game can safely use. */
 const parseProgress = (raw: unknown): Progress => {
   if (!isRecord(raw)) return newProgress();
@@ -109,6 +143,9 @@ const parseProgress = (raw: unknown): Progress => {
     bestStreak: toCount(raw.bestStreak),
     lessons: Array.isArray(raw.lessons) ? PHASES.filter(p => (raw.lessons as unknown[]).includes(p)) : [],
     games: parseGames(raw.games),
+    chores: parseChoreDay(raw.chores),
+    choreSets: toCount(raw.choreSets),
+    calendarWins: toCount(raw.calendarWins),
   };
 };
 
@@ -127,6 +164,8 @@ const parseProfile = (raw: unknown): Profile | null => {
     readAloud: raw.readAloud === true,
     routine: parseRoutine(raw.routine),
     outfit: parseOutfit(raw.outfit),
+    seenGear: parseSeenGear(raw.seenGear),
+    chores: parseChores(raw.chores),
     progress: parseProgress(raw.progress),
   };
 };
@@ -161,7 +200,7 @@ export const nameTaken = (store: ProfileStore, name: string): boolean =>
 export const addProfile = (
   store: ProfileStore, name: string, avatar: string, progress = newProgress(),
 ): ProfileStore => {
-  const profile: Profile = { id: newId(), name: cleanName(name), avatar, readAloud: false, routine: {}, outfit: {}, progress };
+  const profile: Profile = { id: newId(), name: cleanName(name), avatar, readAloud: false, routine: {}, outfit: {}, seenGear: [], chores: null, progress };
   return { ...store, activeId: profile.id, profiles: [...store.profiles, profile] };
 };
 

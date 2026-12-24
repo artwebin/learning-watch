@@ -1,4 +1,4 @@
-import { ownedGear, type Gear } from './outfit';
+import { isOwned, ownedGear, type Gear } from './outfit';
 import type { Phase } from './gameEngine';
 import { currentStreak, DAILY_GOAL, type Progress } from './progress';
 
@@ -82,7 +82,7 @@ export const newReward = (before: Progress, after: Progress, profileId: string, 
       ...albumStickers(profileId, after.score).slice(albumStickers(profileId, before.score).length),
       ...STREAK_STICKERS.filter(s => s.days > before.bestStreak && s.days <= after.bestStreak),
     ],
-    gear: ownedGear(after.score).filter(g => g.stars > before.score),
+    gear: ownedGear(after).filter(g => !isOwned(g, before)),
   };
   return reward.phase || reward.streak || reward.stickers.length > 0 || reward.gear.length > 0 ? reward : null;
 };

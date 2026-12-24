@@ -179,3 +179,28 @@ describe('backup', () => {
     }
   });
 });
+
+describe('wardrobe and chores', () => {
+  it('saves them', () => {
+    const store = addProfile(empty, 'Luka', '🐼');
+    Object.assign(store.profiles[0], {
+      seenGear: ['bow'],
+      outfit: { back: 'cape', scene: 'beach' },
+      chores: [{ id: 'own-1', emoji: '🐶', label: 'Sprehod s psom', when: 'evening' }],
+    });
+    Object.assign(store.profiles[0].progress, { choreSets: 3, calendarWins: 7, chores: { day: '2026-03-02', done: ['bed'], finished: [] } });
+    saveStore(store);
+    expect(loadStore()).toEqual(store);
+  });
+
+  it('marks only the added things as new in older saves, and drops damaged chores', () => {
+    data.set(STORAGE_KEY, JSON.stringify({
+      profiles: [{ id: 'a', name: 'Ana', progress: { score: 60 }, chores: [{ id: 'x', label: ' ' }, 5, { id: 'y', label: 'Branje', emoji: '<b>' }] }],
+    }));
+    const [ana] = loadStore().profiles;
+    expect(ana.seenGear).toContain('crown');
+    expect(ana.seenGear).not.toContain('balloon');
+    expect(ana.chores).toEqual([{ id: 'y', label: 'Branje', emoji: '⭐', when: 'morning' }]);
+    expect(ana.progress).toMatchObject({ choreSets: 0, calendarWins: 0, chores: { done: [] } });
+  });
+});

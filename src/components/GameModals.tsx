@@ -1,12 +1,12 @@
 import { BADGES, daysCounted } from '../content';
 import { stageNumber } from '../engine/gameEngine';
-import type { Outfit } from '../engine/outfit';
+import { wear, type Gear, type Outfit } from '../engine/outfit';
 import { currentStreak, DAILY_GOAL, dayKey, isPhaseFinished } from '../engine/progress';
 import {
   ALBUM, ALBUM_SIZE, albumStickers, STARS_PER_STICKER, STREAK_STICKERS, type Reward, type Sticker,
 } from '../engine/rewards';
 import type { Profile } from '../lib/profiles';
-import { Tika } from './Tika';
+import { TikaScene } from './Tika';
 import { BigButton, Modal, Panel, SwitchPlayerIcon } from './ui';
 
 interface CloseProps {
@@ -14,8 +14,10 @@ interface CloseProps {
 }
 
 /** Everything won with one answer, together in one window. */
-export const RewardModal = ({ reward, outfit, onClose }: CloseProps & { reward: Reward; outfit: Outfit }) => (
-  <Modal label="Nagrada">
+export const RewardModal = ({ reward, outfit, onOutfitChange, onClose }: CloseProps & {
+  reward: Reward; outfit: Outfit; onOutfitChange: (outfit: Outfit) => void;
+}) => (
+  <Modal label="Nagrada" onTop>
     <h1 className="task-title">ČESTITKE! 🎉</h1>
     {reward.phase && (
       <p>
@@ -33,12 +35,7 @@ export const RewardModal = ({ reward, outfit, onClose }: CloseProps & { reward: 
         ))}
       </div>
     )}
-    {reward.gear.map(gear => (
-      <figure key={gear.id} className="new-gear">
-        <Tika outfit={{ ...outfit, [gear.slot]: gear.id }} mood="happy" />
-        <figcaption>Novo za Tiko: <strong>{gear.name}</strong>! Najdeš na zemljevidu 🗺️</figcaption>
-      </figure>
-    ))}
+    {reward.gear.length > 0 && <NewGear gear={reward.gear} outfit={outfit} onOutfitChange={onOutfitChange} />}
     {reward.streak && (
       <p>
         🔥 Današnji cilj je dosežen!
@@ -48,6 +45,23 @@ export const RewardModal = ({ reward, outfit, onClose }: CloseProps & { reward: 
     <BigButton variant="success" onClick={onClose}>Nadaljuj</BigButton>
   </Modal>
 );
+
+/** Tika already wears the new things in the picture; one tap and she really does. */
+const NewGear = ({ gear, outfit, onOutfitChange }: {
+  gear: Gear[]; outfit: Outfit; onOutfitChange: (outfit: Outfit) => void;
+}) => {
+  const dressed = gear.reduce(wear, outfit);
+  const isWorn = gear.every(g => dressed[g.slot] === outfit[g.slot]);
+  return (
+    <figure className="new-gear">
+      <TikaScene outfit={dressed} mood="happy" />
+      <figcaption>Novo za Tiko: <strong>{gear.map(g => g.name).join(', ')}</strong>!</figcaption>
+      <button type="button" className="help-btn" disabled={isWorn} onClick={() => onOutfitChange(dressed)}>
+        {isWorn ? 'Tika že nosi ✅' : 'Tika naj to nosi! 👒'}
+      </button>
+    </figure>
+  );
+};
 
 const StickerSlot = ({ sticker, owned, hint }: { sticker: Sticker; owned: boolean; hint?: string }) => (
   <li className={`sticker ${owned ? 'owned' : ''}`} title={owned ? sticker.name : hint}>
@@ -124,6 +138,8 @@ export const LegendPanel = ({ onClose }: CloseProps) => (
     <ul className="plain-list">
       <li>🦉 <strong>Pomoč:</strong> Tika te vodi korak za korakom do odgovora. Naloga se pozneje vrne, da jo poskusiš še brez pomoči.</li>
       <li>🗺️ <strong>Zemljevid:</strong> Izberi stopnjo, ponovi lekcijo ali obleci Tiko.</li>
+      <li>👒 <strong>Tikina omara:</strong> Nova oblačila dobiš z zvezdicami, za opravljene stopnje, dneve zapored, igre, opravila in koledar.</li>
+      <li>☀️ <strong>Moj dan:</strong> Prava ura, odštevalnik, opravila in koledar.</li>
       <li>🎡 <strong>Igrišče:</strong> Igre za zabavo, tudi dvoboj za dva. Najdeš ga na zemljevidu. Zvezdice dobiš samo za naloge.</li>
       <li>⭐ <strong>Zvezdice:</strong> Število vseh pravilnih odgovorov. Več kot rešiš, več jih imaš!</li>
       <li>🏆 <strong>Nagrade:</strong> Tu so tvoje sličice in značke. Sličico dobiš za vsakih 10 zvezdic, značko za vsako opravljeno stopnjo.</li>

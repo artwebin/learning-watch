@@ -68,7 +68,7 @@ describe('newReward', () => {
 
   it('joins a new stage with the daily goal', () => {
     const p = at({ maxUnlockedPhase: 1, score: 4, phaseWins: { 1: 4 }, days: { [today]: 4 } });
-    expect(newReward(p, answer(p), 'a', today)).toEqual({ phase: 2, streak: 1, stickers: [], gear: [GEAR[0]] });
+    expect(newReward(p, answer(p), 'a', today)).toMatchObject({ phase: 2, streak: 1, stickers: [], gear: [{ id: 'bow' }, { id: 'straw-hat' }] });
   });
 
   it('celebrates the goal once a day', () => {

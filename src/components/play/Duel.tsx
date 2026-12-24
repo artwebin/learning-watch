@@ -5,8 +5,7 @@ import { stageNumber, type Option } from '../../engine/gameEngine';
 import { createDuelTask, DUEL_GOAL, type DuelLevel } from '../../engine/playground';
 import type { Profile } from '../../lib/profiles';
 import { Clock } from '../Clock';
-import { BigButton } from '../ui';
-import { PlayScreen } from './Playground';
+import { BigButton, PlayScreen } from '../ui';
 
 interface Player {
   name: string;

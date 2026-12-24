@@ -44,8 +44,10 @@ export const durationText = (minutes: number): string => {
   const hours = Math.floor(minutes / 60);
   const end = hours % 100;
   const hoursText = `${hours} ${end === 1 ? 'ura' : end === 2 ? 'uri' : end === 3 || end === 4 ? 'ure' : 'ur'}`;
-  if (hours === 0) return minutesText(minutes);
-  return minutes % 60 === 0 ? hoursText : `${hoursText} in ${minutesText(minutes % 60)}`;
+  const rest = minutes % 60;
+  const restText = minutesText(rest).replace('minuto', 'minuta');
+  if (hours === 0) return restText;
+  return rest === 0 ? hoursText : `${hoursText} in ${restText}`;
 };
 
 /** How the time is said in everyday Slovenian: 3:15 is "četrt na štiri". */

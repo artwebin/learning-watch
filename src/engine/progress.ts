@@ -19,6 +19,19 @@ export interface Progress {
   lessons: Phase[];
   /** Best results in the playground. Lower is better in every game. */
   games: Partial<Record<GameKey, number>>;
+  /** Ticked chores of the latest day on which any was ticked. */
+  chores: ChoreDay;
+  /** Morning and evening lists finished so far. */
+  choreSets: number;
+  /** Calendar questions answered right at the first try. */
+  calendarWins: number;
+}
+
+export interface ChoreDay {
+  day: string;
+  done: string[];
+  /** Lists already rewarded that day, so ticking again gives nothing more. */
+  finished: string[];
 }
 
 export const GAME_KEYS = ['memory-digits', 'memory-words', 'sense-10', 'sense-30', 'sense-60'] as const;
@@ -42,6 +55,9 @@ export const newProgress = (): Progress => ({
   bestStreak: 0,
   lessons: [],
   games: {},
+  chores: { day: '', done: [], finished: [] },
+  choreSets: 0,
+  calendarWins: 0,
 });
 
 /** Adds one correct answer; on the highest phase it may unlock and enter the next one. */

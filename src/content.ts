@@ -1,4 +1,5 @@
 import { formatTime, type Phase, type Task } from './engine/gameEngine';
+import type { Gear, Slot } from './engine/outfit';
 import { spokenTime } from './engine/slovenianTime';
 
 export const PHASE_TITLES: Record<Phase, string> = {
@@ -75,6 +76,30 @@ export const taskQuestion = (task: Task): string => {
   return task.scene
     ? `${task.scene.text} Nastavi uro na: ${time} ${task.scene.part}`.trim()
     : `Nastavi uro na: ${time}`;
+};
+
+export const SLOT_NAMES: Record<Slot, { emoji: string; name: string }> = {
+  head: { emoji: '🎩', name: 'Glava' },
+  eyes: { emoji: '👓', name: 'Oči' },
+  neck: { emoji: '🧣', name: 'Vrat' },
+  back: { emoji: '🦋', name: 'Hrbet' },
+  hold: { emoji: '🎈', name: 'V krilu' },
+  feet: { emoji: '👢', name: 'Noge' },
+  color: { emoji: '🎨', name: 'Perje' },
+  scene: { emoji: '🏞️', name: 'Kraj' },
+};
+
+/** What a child has to do to win a thing. */
+export const unlockText = ({ unlock }: Gear): string => {
+  switch (unlock.by) {
+    case 'stars': return `${unlock.count} ⭐`;
+    case 'phase': return `Opravi: ${PLACES[unlock.phase].name}`;
+    case 'streak': return `Vadi ${daysCounted(unlock.count)} zapored`;
+    case 'game': return unlock.key.startsWith('sense') ? 'Občutek za čas: 10 sekund, razlika največ 1 s'
+      : unlock.key === 'memory-words' ? 'Spomin: ure in besede' : 'Spomin: ure in številke';
+    case 'chores': return unlock.count === 1 ? 'Moj dan: opravi en seznam' : `Moj dan: opravi ${unlock.count} seznamov`;
+    case 'calendar': return `Koledar: ${unlock.count} pravilnih odgovorov`;
+  }
 };
 
 /** 1 dan, 2 dneva, 3 dni ... */

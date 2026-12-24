@@ -1,32 +1,79 @@
-import { GEAR, isWearing, toggleGear, type Outfit } from '../engine/outfit';
-import { Tika } from './Tika';
-import { Panel } from './ui';
+import { useState } from 'react';
+import { SLOT_NAMES, unlockText } from '../content';
+import { audio } from '../engine/audioEngine';
+import {
+  GEAR, isOwned, isWearing, nextGear, randomOutfit, SLOTS, toggleGear, type Outfit, type Slot,
+} from '../engine/outfit';
+import type { Profile } from '../lib/profiles';
+import { Tika, TikaScene } from './Tika';
+import { PlayScreen } from './ui';
 
-export const Wardrobe = ({ score, outfit, onChange, onClose }: {
-  score: number; outfit: Outfit; onChange: (outfit: Outfit) => void; onClose: () => void;
-}) => (
-  <Panel title="👒 Obleci Tiko" onClose={onClose}>
-    <div className="wardrobe-tika"><Tika outfit={outfit} mood="happy" /></div>
-    <p>Z zvezdicami odklepaš nova oblačila. Imaš jih {score} ⭐ in ob odklepanju jih ne porabiš.</p>
-    <div className="gear-grid">
-      {GEAR.map(gear => {
-        const owned = gear.stars <= score;
-        const worn = isWearing(outfit, gear);
-        return (
-          <button
-            type="button"
-            key={gear.id}
-            className={`gear-btn ${worn ? 'worn' : ''}`}
-            disabled={!owned}
-            aria-pressed={worn}
-            onClick={() => onChange(toggleGear(outfit, gear))}
-          >
-            <Tika outfit={{ [gear.slot]: gear.id }} />
-            <strong>{gear.name}</strong>
-            <span>{owned ? (worn ? 'Oblečeno ✅' : 'Obleci') : `🔒 ${gear.stars} ⭐`}</span>
-          </button>
-        );
-      })}
-    </div>
-  </Panel>
-);
+export const Wardrobe = ({ profile, onChange, onClose }: {
+  profile: Profile; onChange: (outfit: Outfit) => void; onClose: () => void;
+}) => {
+  const { progress, outfit, seenGear } = profile;
+  const isNew = (id: string) => !seenGear.includes(id);
+  const owned = GEAR.filter(g => isOwned(g, progress));
+  const next = nextGear(progress);
+  const [slot, setSlot] = useState<Slot>(() => owned.find(g => isNew(g.id))?.slot ?? next?.gear.slot ?? 'head');
+
+  const change = (value: Outfit) => {
+    audio.playStep();
+    onChange(value);
+  };
+
+  return (
+    <PlayScreen title="👒 Tikina omara" onBack={onClose} className="wardrobe">
+      <div className="wardrobe-stage">
+        <TikaScene outfit={outfit} mood="happy" />
+        <div className="wardrobe-tools">
+          <button type="button" onClick={() => change(randomOutfit(progress))} disabled={owned.length === 0}>🎲 Presenečenje</button>
+          <button type="button" onClick={() => change({})} disabled={Object.keys(outfit).length === 0}>Sleci vse</button>
+        </div>
+        <p className="wardrobe-count">Odklenjeno: {owned.length} / {GEAR.length}</p>
+        {next && (
+          <div className="next-gear">
+            <span>Naslednje: <strong>{next.gear.name}</strong>, še {next.left} ⭐</span>
+            <span className="next-track" aria-hidden="true"><span style={{ width: `${next.share * 100}%` }} /></span>
+          </div>
+        )}
+      </div>
+
+      <div className="wardrobe-shelf">
+        <div className="slot-tabs" role="group" aria-label="Predal">
+          {SLOTS.map(s => {
+            const hasNew = owned.some(g => g.slot === s && isNew(g.id));
+            return (
+              <button type="button" key={s} className={s === slot ? 'selected' : ''} aria-pressed={s === slot} onClick={() => setSlot(s)}>
+                <span aria-hidden="true">{SLOT_NAMES[s].emoji}</span>
+                {SLOT_NAMES[s].name}
+                {hasNew && <span className="new-dot" role="img" aria-label="Novo" />}
+              </button>
+            );
+          })}
+        </div>
+        <div className="gear-grid">
+          {GEAR.filter(g => g.slot === slot).map(gear => {
+            const has = isOwned(gear, progress);
+            const worn = isWearing(outfit, gear);
+            return (
+              <button
+                type="button"
+                key={gear.id}
+                className={`gear-btn ${worn ? 'worn' : ''}`}
+                disabled={!has}
+                aria-pressed={worn}
+                onClick={() => change(toggleGear(outfit, gear))}
+              >
+                {slot === 'scene' ? <TikaScene outfit={{ scene: gear.id }} /> : <Tika outfit={{ [slot]: gear.id }} />}
+                <strong>{gear.name}</strong>
+                <span>{has ? (worn ? 'Oblečeno ✅' : 'Izberi') : `🔒 ${unlockText(gear)}`}</span>
+                {has && isNew(gear.id) && <span className="new-tag">NOVO</span>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </PlayScreen>
+  );
+};

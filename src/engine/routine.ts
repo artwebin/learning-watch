@@ -12,19 +12,21 @@ export interface DayEvent {
   label: string;
   /** For the child, before "Nastavi uro na:". */
   text: string;
+  /** After "do": do večerje, do spanja. */
+  until: string;
   /** Usual time, in the 24-hour format. */
   time: Time;
 }
 
 export const DAY_EVENTS: readonly DayEvent[] = [
-  { id: 'wake', emoji: '⏰', label: 'Bujenje', text: 'Čas je, da vstaneš!', time: { hour: 6, minute: 45 } },
-  { id: 'breakfast', emoji: '🥣', label: 'Zajtrk', text: 'Čas je za zajtrk!', time: { hour: 7, minute: 0 } },
-  { id: 'school', emoji: '🎒', label: 'Šola', text: 'Čas je za šolo!', time: { hour: 8, minute: 15 } },
-  { id: 'lunch', emoji: '🍽️', label: 'Kosilo', text: 'Čas je za kosilo!', time: { hour: 13, minute: 0 } },
-  { id: 'homework', emoji: '✏️', label: 'Domača naloga', text: 'Čas je za domačo nalogo!', time: { hour: 14, minute: 30 } },
-  { id: 'play', emoji: '⚽', label: 'Igra', text: 'Čas je za igro!', time: { hour: 16, minute: 0 } },
-  { id: 'dinner', emoji: '🍲', label: 'Večerja', text: 'Čas je za večerjo!', time: { hour: 18, minute: 30 } },
-  { id: 'sleep', emoji: '😴', label: 'Spanje', text: 'Čas je za spanje!', time: { hour: 20, minute: 0 } },
+  { id: 'wake', emoji: '⏰', label: 'Bujenje', text: 'Čas je, da vstaneš!', until: 'bujenja', time: { hour: 6, minute: 45 } },
+  { id: 'breakfast', emoji: '🥣', label: 'Zajtrk', text: 'Čas je za zajtrk!', until: 'zajtrka', time: { hour: 7, minute: 0 } },
+  { id: 'school', emoji: '🎒', label: 'Šola', text: 'Čas je za šolo!', until: 'šole', time: { hour: 8, minute: 15 } },
+  { id: 'lunch', emoji: '🍽️', label: 'Kosilo', text: 'Čas je za kosilo!', until: 'kosila', time: { hour: 13, minute: 0 } },
+  { id: 'homework', emoji: '✏️', label: 'Domača naloga', text: 'Čas je za domačo nalogo!', until: 'domače naloge', time: { hour: 14, minute: 30 } },
+  { id: 'play', emoji: '⚽', label: 'Igra', text: 'Čas je za igro!', until: 'igre', time: { hour: 16, minute: 0 } },
+  { id: 'dinner', emoji: '🍲', label: 'Večerja', text: 'Čas je za večerjo!', until: 'večerje', time: { hour: 18, minute: 30 } },
+  { id: 'sleep', emoji: '😴', label: 'Spanje', text: 'Čas je za spanje!', until: 'spanja', time: { hour: 20, minute: 0 } },
 ];
 
 export const eventTime = (routine: Routine, id: EventId): Time | null => {

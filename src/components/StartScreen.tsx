@@ -5,10 +5,12 @@ import {
 import { daysCounted } from '../content';
 import { stageNumber } from '../engine/gameEngine';
 import { currentStreak, dayKey } from '../engine/progress';
+import type { Chore } from '../engine/chores';
 import type { Routine } from '../engine/routine';
 import { promptInstall, useInstalled } from '../lib/install';
 import { InstallPanel } from './InstallPanel';
 import { ParentPanel } from './ParentPanel';
+import { Tika } from './Tika';
 import { BigButton, Modal } from './ui';
 
 interface Props {
@@ -18,6 +20,7 @@ interface Props {
   onRemove: (id: string) => void;
   onImport: (store: ProfileStore) => void;
   onRoutineChange: (id: string, routine: Routine) => void;
+  onChoresChange: (id: string, chores: Chore[] | null) => void;
 }
 
 const downloadBackup = (store: ProfileStore) => {
@@ -79,7 +82,7 @@ const NewProfileForm = ({ store, onCreate, onCancel }: {
   );
 };
 
-export const StartScreen = ({ store, onSelect, onCreate, onRemove, onImport, onRoutineChange }: Props) => {
+export const StartScreen = ({ store, onSelect, onCreate, onRemove, onImport, onRoutineChange, onChoresChange }: Props) => {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(false);
   const [toRemove, setToRemove] = useState<Profile | null>(null);
@@ -143,7 +146,7 @@ export const StartScreen = ({ store, onSelect, onCreate, onRemove, onImport, onR
                   className={`profile-card ${editing ? 'removable' : ''}`}
                   onClick={() => (editing ? setToRemove(p) : onSelect(p.id))}
                 >
-                  <span className="profile-avatar">{p.avatar}</span>
+                  <span className="profile-avatar">{p.avatar}<Tika outfit={p.outfit} /></span>
                   <span className="profile-name">{p.name}</span>
                   <span className="profile-score">
                     {editing ? '🗑️ Izbriši' : `⭐ ${p.progress.score} · Stopnja ${stageNumber(p.progress.maxUnlockedPhase)}`}
@@ -166,7 +169,7 @@ export const StartScreen = ({ store, onSelect, onCreate, onRemove, onImport, onR
         {!adding && (
           <div className="parent-tools">
             <span>Za starše:</span>
-            {hasProfiles && <button type="button" className="text-btn" onClick={() => setPanel('report')}>Napredek in otrokov dan</button>}
+            {hasProfiles && <button type="button" className="text-btn" onClick={() => setPanel('report')}>Napredek, dan in opravila</button>}
             {hasProfiles && <button type="button" className="text-btn" onClick={() => downloadBackup(store)}>Shrani kopijo</button>}
             <button type="button" className="text-btn" onClick={() => fileInput.current?.click()}>Naloži kopijo</button>
             {hasProfiles && (
@@ -185,7 +188,7 @@ export const StartScreen = ({ store, onSelect, onCreate, onRemove, onImport, onR
         {message && <p className="form-message" role="status">{message}</p>}
       </div>
 
-      {panel === 'report' && <ParentPanel profiles={store.profiles} onRoutineChange={onRoutineChange} onClose={() => setPanel(null)} />}
+      {panel === 'report' && <ParentPanel profiles={store.profiles} onRoutineChange={onRoutineChange} onChoresChange={onChoresChange} onClose={() => setPanel(null)} />}
       {panel === 'install' && <InstallPanel onClose={() => setPanel(null)} />}
     </div>
   );
