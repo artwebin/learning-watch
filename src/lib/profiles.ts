@@ -1,6 +1,7 @@
 import type { Time } from '../engine/clockMath';
 import { isUnlocked, isValidReview, PHASES, type Phase, type ReviewItem } from '../engine/gameEngine';
 import { DAY_EVENTS, isTimeOfDay, type Routine } from '../engine/routine';
+import { GEAR, type Outfit } from '../engine/outfit';
 import { latestDays, MAX_RECENT, MAX_REVIEW, newProgress, type Progress } from '../engine/progress';
 
 /** Player profiles, kept only in this browser's localStorage. */
@@ -12,6 +13,8 @@ export interface Profile {
   readAloud: boolean;
   /** Times from the child's day that appear in tasks. */
   routine: Routine;
+  /** What Tika the owl wears. */
+  outfit: Outfit;
   progress: Progress;
 }
 
@@ -75,6 +78,11 @@ const parseRoutine = (raw: unknown): Routine => {
   return routine;
 };
 
+const parseOutfit = (raw: unknown): Outfit =>
+  Object.fromEntries(
+    GEAR.filter(g => isRecord(raw) && raw[g.slot] === g.id).map(g => [g.slot, g.id]),
+  );
+
 /** Accepts anything and returns progress the game can safely use. */
 const parseProgress = (raw: unknown): Progress => {
   if (!isRecord(raw)) return newProgress();
@@ -91,6 +99,7 @@ const parseProgress = (raw: unknown): Progress => {
     recent: parseRecent(raw.recent),
     days: parseDays(raw.days),
     bestStreak: toCount(raw.bestStreak),
+    lessons: Array.isArray(raw.lessons) ? PHASES.filter(p => (raw.lessons as unknown[]).includes(p)) : [],
   };
 };
 
@@ -108,6 +117,7 @@ const parseProfile = (raw: unknown): Profile | null => {
     avatar,
     readAloud: raw.readAloud === true,
     routine: parseRoutine(raw.routine),
+    outfit: parseOutfit(raw.outfit),
     progress: parseProgress(raw.progress),
   };
 };
@@ -142,7 +152,7 @@ export const nameTaken = (store: ProfileStore, name: string): boolean =>
 export const addProfile = (
   store: ProfileStore, name: string, avatar: string, progress = newProgress(),
 ): ProfileStore => {
-  const profile: Profile = { id: newId(), name: cleanName(name), avatar, readAloud: false, routine: {}, progress };
+  const profile: Profile = { id: newId(), name: cleanName(name), avatar, readAloud: false, routine: {}, outfit: {}, progress };
   return { ...store, activeId: profile.id, profiles: [...store.profiles, profile] };
 };
 

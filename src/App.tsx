@@ -3,7 +3,7 @@ import { StartScreen } from './components/StartScreen';
 import { useProfiles } from './hooks/useProfiles';
 
 const App = () => {
-  const { store, active, saveFailed, updateProgress, setReadAloud, setMuted, setRoutine, replaceStore, create, select, remove } = useProfiles();
+  const { store, active, saveFailed, updateProgress, setReadAloud, setOutfit, setMuted, setRoutine, replaceStore, create, select, remove } = useProfiles();
 
   return (
     <>
@@ -18,6 +18,7 @@ const App = () => {
           profile={active}
           updateProgress={updateProgress}
           onReadAloudChange={setReadAloud}
+          onOutfitChange={setOutfit}
           muted={store.muted}
           onMutedChange={setMuted}
           onSwitchPlayer={() => select(null)}

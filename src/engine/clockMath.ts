@@ -1,3 +1,5 @@
+export type Hand = 'hour' | 'minute';
+
 /** Clock time. Hours may be 1-12 or 13-23; an analog face shows both the same way. */
 export interface Time {
   hour: number;
@@ -18,6 +20,12 @@ const fromFaceMinutes = (total: number): Time => {
 
 /** Same position of the hands, so 3:20 and 15:20 are equal. */
 export const sameFace = (a: Time, b: Time): boolean => toFaceMinutes(a) === toFaceMinutes(b);
+
+/** Minutes the clock was moved on from the start; negative when it was turned back. */
+export const minutesMoved = (start: Time, now: Time): number => {
+  const moved = mod(toFaceMinutes(now) - toFaceMinutes(start), HALF_DAY);
+  return moved > HALF_DAY / 2 ? moved - HALF_DAY : moved;
+};
 
 export const minuteHandAngle = ({ minute }: Time): number => minute * 6;
 

@@ -186,16 +186,8 @@ body {
   white-space: nowrap;
 }
 
-.phase-dropdown {
-  cursor: pointer;
-  appearance: none;
-  padding-right: 2.5rem;
-  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
-  background-repeat: no-repeat;
-  background-position: right 1rem center;
-  background-size: 1em;
-  outline: none;
-}
+.map-btn { cursor: pointer; }
+.map-btn:disabled { cursor: default; }
 
 .emoji {
   font-size: 1.25rem;
@@ -460,22 +452,53 @@ body {
   filter: drop-shadow(0 8px 16px rgba(0,0,0,0.15));
 }
 
-.clock-number {
+.clock-number { pointer-events: none; }
+.clock-number circle { fill: transparent; }
+
+.clock-number text {
   font-size: 24px;
   font-weight: bold;
   fill: #333;
+  user-select: none;
+}
+
+.clock-number.pickable {
+  pointer-events: auto;
+  cursor: pointer;
+  outline: none;
+}
+
+.clock-number.pickable circle { fill: #FFF3C4; stroke: #F59E0B; stroke-width: 2; }
+.clock-number.pickable:hover circle,
+.clock-number.pickable:focus-visible circle { fill: #FDE68A; stroke-width: 4; }
+.clock-number.glow circle { fill: #86EFAC; stroke: #15803D; stroke-width: 4; animation: pulse 1s infinite alternate; }
+
+.clock-arc { fill: rgba(46, 213, 115, 0.3); }
+.hand-faded { opacity: 0.2; }
+
+.hand-ghost {
+  stroke-width: 12;
+  stroke-linecap: round;
+  stroke-dasharray: 2 16;
+  animation: pulse 0.8s infinite alternate;
   pointer-events: none;
+}
+
+@keyframes pulse {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
+.ring text {
+  font-size: 19px;
+  font-weight: 900;
   user-select: none;
 }
 
 .minute-ring circle { fill: #D6F8E3; }
-
-.minute-ring text {
-  font-size: 19px;
-  font-weight: 900;
-  fill: #14693B;
-  user-select: none;
-}
+.minute-ring text { fill: #14693B; }
+.hour-ring circle { fill: #FFE1E4; }
+.hour-ring text { fill: #A31526; }
 
 .ring-btn {
   position: absolute;
@@ -496,6 +519,11 @@ body {
   background: #D6F8E3;
   color: #14693B;
 }
+
+.ring-btn-hours { left: auto; right: 0; }
+.ring-btn-hours.on { background: #FFE1E4; color: #A31526; }
+
+.minute-count { bottom: -1.4rem; background: #D6F8E3; color: #14693B; pointer-events: none; }
 
 .feedback-words {
   position: absolute;
@@ -561,7 +589,7 @@ body {
   min-width: 0;
 }
 
-.phase-dropdown {
+.map-btn {
   flex-shrink: 0;
 }
 
@@ -663,24 +691,6 @@ body {
 .button-row .btn-content {
   font-size: 1.5rem;
   padding: 1.25rem 0.5rem;
-}
-
-.solution-time {
-  background: var(--surface-solid);
-  padding: 0.5rem 1.5rem;
-  border-radius: 100px;
-  font-size: 1.5rem;
-  font-weight: 800;
-}
-
-.solution-words {
-  margin-left: 0.6rem;
-  color: #14693B;
-}
-
-.solution-clock {
-  width: 220px;
-  height: 220px;
 }
 
 .new-record {
@@ -912,6 +922,257 @@ body {
   background: #FFF3CD;
   color: #664D03;
   font-size: 1rem;
+}
+
+/* --- Tika and her help --- */
+.tika { display: block; width: 100%; overflow: visible; }
+.tika-eyes { transform-origin: 60px 48px; animation: blink 5s infinite; }
+.tika-happy .tika-wing { transform-origin: 20px 74px; animation: wave 0.5s ease-in-out 4 alternate; }
+
+@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(0.1); } }
+@keyframes wave { to { transform: rotate(35deg); } }
+
+.guide { display: flex; flex-direction: column; gap: 1.25rem; width: 100%; }
+.guide-step { animation: popIn 0.35s ease-out; }
+.guide-miss { animation: shake 0.4s ease-in-out; }
+
+.tika-says {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  align-items: center;
+  gap: 1.1rem;
+  text-align: left;
+}
+
+.bubble {
+  position: relative;
+  padding: 1rem 1.25rem;
+  border-radius: 1.25rem;
+  background: white;
+  color: var(--text-dark);
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.4;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+}
+
+.bubble::before {
+  content: '';
+  position: absolute;
+  left: -0.8rem;
+  top: 50%;
+  border: 0.6rem solid transparent;
+  border-right-color: white;
+  border-left-width: 0.3rem;
+  transform: translateY(-50%);
+}
+
+.guide-options { display: flex; gap: 0.75rem; }
+.guide-options .option-btn { flex: 1; padding: 0.9rem 0.25rem; font-size: 1.6rem; }
+.option-btn.revealed { border-color: var(--btn-success); background: #DCFCE7; animation: pulse 0.8s infinite alternate; }
+.guide .btn-content { font-size: 1.6rem; padding: 0.9rem; }
+
+.guide-footer { display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-weight: 800; }
+.guide-dots { display: flex; gap: 0.4rem; }
+.guide-dots span { width: 0.8rem; height: 0.8rem; border-radius: 50%; background: rgba(255,255,255,0.35); }
+.guide-dots span.on { background: #FDE047; }
+
+/* While Tika speaks, only what the child needs right now stays on the screen */
+.guided .phase-badge:not(.lesson-badge),
+.control-panel:has(.tika-says) .unlock-progress { display: none; }
+.game-info .guided .task-title { font-size: 1.5rem; }
+.game-info .guided .with-part { display: inline; }
+.game-info .guided .task-time { display: inline-block; margin: 0 0 0 0.5rem; font-size: 2.5rem; }
+.game-info .guided .task-title.task-story { font-size: 1.25rem; }
+.game-info .guided .options-grid { gap: 0.6rem; }
+.game-info .guided .options-grid:not(.options-words) { grid-template-columns: repeat(4, 1fr); }
+.game-info .guided .option-btn { padding: 0.8rem 0.1rem; font-size: 1.35rem; }
+
+.control-panel .tika-says { margin-bottom: 1.5rem; }
+
+.help-btn {
+  min-height: 44px;
+  margin-top: 0.6rem;
+  padding: 0 1.1rem;
+  border: none;
+  border-radius: 100px;
+  background: #4F46E5;
+  color: white;
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.answer-row { display: flex; align-items: center; gap: 1rem; }
+
+.tika-btn {
+  flex: 0 0 5rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: white;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tika-btn:hover:not(:disabled) .tika { transform: translateY(-3px) rotate(-3deg); }
+.tika-btn .tika { height: 4.75rem; transition: transform 0.2s; }
+
+/* --- Map --- */
+.map-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  display: flex;
+  flex-direction: column;
+  background: #7DD3A0;
+  color: var(--text-dark);
+}
+
+.map-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: rgba(255,255,255,0.55);
+}
+
+.map-header .badge { min-width: 0; }
+.map-dress { flex-shrink: 0; cursor: pointer; }
+.map-header .menu-btn { flex-shrink: 0; }
+.map-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; }
+
+.map-path { position: relative; max-width: 700px; height: 100%; margin: 0 auto; }
+
+.map-world {
+  background: linear-gradient(#86D9A4 0%, #6CC98D 32%, #7CC6E8 38%, #7CC6E8 42%, #A9B8C9 47%, #A9B8C9 52%, #5DB8E6 57%, #5DB8E6 61%, #C9D3EA 67%, #C9D3EA 71%, #C7A9E8 78%, #F2B8C6 88%, #F8D58A 100%);
+}
+
+.map-road { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map-road path { fill: none; stroke: rgba(255,255,255,0.55); stroke-width: 22; stroke-dasharray: 4 30; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.map-road .map-road-open { stroke: #FFF3D0; stroke-dasharray: none; stroke-width: 26; }
+
+.map-place {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 12.5rem;
+  margin-top: -42px;
+  transform: translateX(-50%);
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.map-picture {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border: 5px solid white;
+  border-radius: 50%;
+  background: #FFF8E1;
+  box-shadow: 0 8px 0 rgba(0,0,0,0.15);
+  font-size: 2.6rem;
+  transition: transform 0.2s;
+}
+
+.map-place:hover:not(:disabled) .map-picture { transform: translateY(-3px); }
+.map-place.finished .map-picture { border-color: #FACC15; }
+.map-place.selected .map-picture { border-color: #4F46E5; }
+.map-place.locked { cursor: default; }
+.map-place.locked .map-picture { background: #CBD5E1; font-size: 1.8rem; }
+
+.map-label {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.4rem;
+  padding: 0.2rem 0.8rem;
+  border-radius: 1rem;
+  background: rgba(255,255,255,0.92);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.map-label strong { font-weight: 900; }
+.map-around { position: absolute; font-size: 2rem; transform: translateX(-50%); }
+
+.map-tika {
+  position: absolute;
+  z-index: 2;
+  width: 62px;
+  margin: -78px 0 0 26px;
+  pointer-events: none;
+  transition: left 1s ease-in-out, top 1s ease-in-out;
+}
+
+.map-footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.1rem 0.75rem 0.75rem;
+  background: rgba(255,255,255,0.75);
+}
+
+.map-footer .submit-btn { max-width: 30rem; }
+.map-footer .btn-content { padding: 0.8rem 1rem; font-size: 1.5rem; letter-spacing: 1px; }
+.map-target { font-size: 0.75em; text-transform: none; letter-spacing: 0; }
+
+.map-lesson {
+  flex-shrink: 0;
+  min-height: 56px;
+  padding: 0 1rem;
+  border: 3px solid #4F46E5;
+  border-radius: 1.25rem;
+  background: white;
+  color: #4F46E5;
+  font: inherit;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+/* --- Wardrobe --- */
+.wardrobe-tika { width: 130px; margin: 0 auto 1rem; }
+
+.gear-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 0.75rem;
+}
+
+.gear-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.75rem 0.4rem;
+  border: 3px solid #E2E8F0;
+  border-radius: 1.25rem;
+  background: white;
+  color: var(--text-dark);
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.gear-btn .tika { height: 80px; margin-bottom: 0.4rem; }
+.gear-btn.worn { border-color: var(--btn-success); background: #ECFDF3; }
+.gear-btn:disabled { cursor: default; background: #F1F5F9; }
+.gear-btn:disabled .tika { opacity: 0.35; }
+
+.new-gear .tika { height: 130px; margin-bottom: 0.5rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tika *, .map-tika, .guide-step, .guide-miss { animation: none; transition: none; }
 }
 
 /* --- Rewards --- */
@@ -1147,10 +1408,10 @@ body {
   }
 
   .clock-wrapper {
-    max-width: min(100%, 37vh, 600px);
+    max-width: min(100%, 34vh, 600px);
   }
 
-  .app-container:has(.option-btn) .clock-wrapper { max-width: min(100%, 34vh); }
+  .app-container:has(.options-grid) .clock-wrapper { max-width: min(100%, 32vh); }
 
   .game-info .task-time { font-size: 4.5rem; }
   .game-info .btn-content { font-size: 1.9rem; padding: 1.1rem 1.5rem; }
@@ -1184,13 +1445,12 @@ body {
   .game-header { padding: 0.4rem; gap: 0.4rem; }
   .badge { height: 2.5rem; padding: 0 0.7rem; gap: 0.3rem; font-size: 1rem; }
   .divider { display: none; }
-  .phase-dropdown { width: 7.6rem; padding-right: 1.75rem; background-position: right 0.7rem center; }
   .phase-badge { font-size: 1rem; padding: 0.35rem 1rem; }
 
   .task-title { font-size: 1.6rem; }
   .task-story { font-size: 1.2rem; }
   .clock-wrapper { max-width: min(100%, 34vh); }
-  .app-container:has(.option-btn) .clock-wrapper { max-width: min(100%, 32vh); }
+  .app-container:has(.options-grid) .clock-wrapper { max-width: min(100%, 32vh); }
   .game-info .task-time { font-size: 3.25rem; margin-top: 0; }
 
   .game-info .option-btn { font-size: 1.25rem; padding: 0.8rem 0; border-radius: 1rem; }
@@ -1202,6 +1462,31 @@ body {
   .feedback-emoji { font-size: 5rem; }
   .feedback-words { font-size: 1.1rem; }
   .ring-btn { width: 44px; height: 44px; font-size: 0.9rem; }
+
+  .tika-says { grid-template-columns: 4rem 1fr; gap: 0.9rem; }
+  .bubble { padding: 0.6rem 0.9rem; font-size: 1.02rem; line-height: 1.3; }
+  .help-btn { margin-top: 0.4rem; font-size: 1rem; }
+  .guide { gap: 0.6rem; }
+  .guide-options { gap: 0.5rem; }
+  .guide-options .option-btn { font-size: 1.2rem; padding: 0.7rem 0.1rem; }
+  .guide .btn-content { font-size: 1.25rem; padding: 0.65rem; }
+  .game-info .guided .task-title { font-size: 1.15rem; }
+  .app-container:has(.guided) .clock-wrapper { max-width: min(100%, 31vh); }
+  .app-container:has(.lesson-badge) .clock-wrapper { max-width: min(100%, 29vh); }
+  .app-container:has(.guided .task-story) .clock-wrapper { max-width: min(100%, 28vh); }
+  .app-container:has(.guided .options-grid) .clock-wrapper,
+  .app-container:has(.guided .guide-options) .clock-wrapper { max-width: min(100%, 27vh); }
+  .game-info .guided .option-btn { padding: 0.6rem 0.1rem; font-size: 1.1rem; }
+  .control-panel { margin-top: 0; }
+  .game-info .guided .task-time { margin-left: 0.3rem; font-size: 1.6rem; }
+  .game-info .guided .task-title.task-story { font-size: 0.95rem; }
+  .control-panel .tika-says { margin-bottom: 0.9rem; }
+  .tika-btn { flex-basis: 3.25rem; font-size: 0.75rem; }
+  .tika-btn .tika { height: 3.25rem; }
+  .answer-row { gap: 0.6rem; }
+  .map-header { gap: 0.4rem; padding: 0.5rem; }
+  .map-footer .btn-content { font-size: 1.15rem; padding: 0.7rem 0.5rem; }
+  .map-lesson { min-height: 48px; padding: 0 0.7rem; }
 
   .btn-content,
   .game-info .btn-content { font-size: 1.4rem; padding: 0.9rem 1rem; letter-spacing: 1px; }
@@ -1242,9 +1527,10 @@ body {
   }
 
   .clock-wrapper,
-  .app-container:has(.option-btn) .clock-wrapper,
+  .app-container:has(.options-grid) .clock-wrapper,
   .app-container:has(.options-words) .clock-wrapper,
-  .app-container:has(.task-words) .clock-wrapper { max-width: 100%; }
+  .app-container:has(.task-words) .clock-wrapper,
+  .app-container:has(.guided) .clock-wrapper.clock-wrapper { max-width: 100%; }
   .system-menu { grid-column: 2; }
   .menu-btn { width: 36px; height: 36px; font-size: 1.2rem; }
   .game-info { grid-column: 2; gap: 0.4rem; }
@@ -1255,5 +1541,9 @@ body {
   .unlock-progress { margin-top: 0; font-size: 0.8rem; }
   .game-info .task-words { font-size: 1.75rem; }
   .game-info .control-panel { margin-top: 0.25rem; }
+  .game-info:has(.guided) .game-header { display: none; }
+  .guide .bubble, .control-panel .bubble { font-size: 0.98rem; }
+  .guide-footer .text-btn { min-height: 36px; }
+  .tika-btn .tika { height: 2.3rem; }
   .game-info .btn-content { padding: 0.6rem 1rem; }
 }

@@ -1,17 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  dragHourHand, dragMinuteHand, hourHandAngle, minuteHandAngle, pointerAngle, type Time,
+  dragHourHand, dragMinuteHand, hourHandAngle, minuteHandAngle, pointerAngle, type Hand, type Time,
 } from '../engine/clockMath';
-
-type Hand = 'hour' | 'minute';
 
 interface ClockProps {
   time: Time;
   /** Makes the hands draggable; called on every step of a drag. */
   onChange?: (time: Time) => void;
   snapMinutes?: number;
+  /** Called when a hand that was moved is let go. */
+  onRelease?: (time: Time) => void;
+  /** Only this hand can be moved; without it both can. */
+  movable?: Hand;
+  /** Makes the numbers on the face tappable. */
+  onPick?: (number: number) => void;
   /** Shows 5, 10, 15 ... 60 around the face. */
   minuteRing?: boolean;
+  /** Shows the afternoon hours 13, 14 ... 24 around the face. */
+  hourRing?: boolean;
+  /** The other hand fades. */
+  focus?: Hand;
+  /** Paints the minutes passed, from this minute to the minute hand. */
+  arc?: { from: number; fullCircle?: boolean };
+  /** Shows where a hand belongs. */
+  ghost?: { hand: Hand; time: Time };
+  /** Number that lights up. */
+  glow?: number;
 }
 
 const pointAt = (radius: number, degrees: number) => {
@@ -28,35 +42,70 @@ const TICKS = Array.from({ length: 60 }, (_, i) => {
   );
 });
 
-const NUMBERS = Array.from({ length: 12 }, (_, i) => {
-  const { x, y } = pointAt(110, (i + 1) * 30);
-  return (
-    <text key={i} x={x} y={y} className="clock-number" textAnchor="middle" dominantBaseline="central">
-      {i + 1}
-    </text>
-  );
-});
+const RING_WIDTH = 30;
 
-const MINUTE_RING = (
-  <g className="minute-ring">
-    <circle cx="150" cy="150" r="178" />
+/** A coloured ring with a number beside each hour. The first ring touches the face, the next goes around it. */
+const Ring = ({ name, position, label }: { name: string; position: number; label: (hour: number) => number }) => (
+  <g className={`ring ${name}`}>
+    <circle cx="150" cy="150" r={148 + (position + 1) * RING_WIDTH} />
     {Array.from({ length: 12 }, (_, i) => {
-      const { x, y } = pointAt(164, (i + 1) * 30);
+      const { x, y } = pointAt(164 + position * RING_WIDTH, (i + 1) * 30);
       return (
-        <text key={i} x={x} y={y} textAnchor="middle" dominantBaseline="central">{(i + 1) * 5}</text>
+        <text key={i} x={x} y={y} textAnchor="middle" dominantBaseline="central">{label(i + 1)}</text>
       );
     })}
   </g>
 );
 
-export const Clock = ({ time, onChange, snapMinutes = 5, minuteRing = false }: ClockProps) => {
+const Numbers = ({ onPick, glow }: Pick<ClockProps, 'onPick' | 'glow'>) =>
+  Array.from({ length: 12 }, (_, i) => {
+    const number = i + 1;
+    const { x, y } = pointAt(110, number * 30);
+    const pick = onPick && (() => onPick(number));
+    return (
+      <g
+        key={number}
+        className={`clock-number ${pick ? 'pickable' : ''} ${glow === number ? 'glow' : ''}`}
+        {...(pick && {
+          role: 'button',
+          tabIndex: 0,
+          'aria-label': `Številka ${number}`,
+          onClick: pick,
+          onKeyDown: (e: React.KeyboardEvent) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              pick();
+            }
+          },
+        })}
+      >
+        <circle cx={x} cy={y} r="25" />
+        <text x={x} y={y} textAnchor="middle" dominantBaseline="central">{number}</text>
+      </g>
+    );
+  });
+
+/** Slice of the face from one minute to another, clockwise. */
+const Arc = ({ from, to, fullCircle }: { from: number; to: number; fullCircle?: boolean }) => {
+  const swept = fullCircle ? 60 : (to - from + 60) % 60;
+  if (swept === 0) return null;
+  if (swept === 60) return <circle className="clock-arc" cx="150" cy="150" r="140" />;
+  const a = pointAt(140, from * 6);
+  const b = pointAt(140, to * 6);
+  return <path className="clock-arc" d={`M150 150 L${a.x} ${a.y} A140 140 0 ${swept > 30 ? 1 : 0} 1 ${b.x} ${b.y} Z`} />;
+};
+
+export const Clock = ({
+  time, onChange, snapMinutes = 5, onRelease, movable, onPick, minuteRing = false, hourRing = false, focus, arc, ghost, glow,
+}: ClockProps) => {
   const [activeHand, setActiveHand] = useState<Hand | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const handRef = useRef<Hand | null>(null);
-  const latest = useRef({ time, onChange, snapMinutes });
+  const movedRef = useRef(false);
+  const latest = useRef({ time, onChange, onRelease, snapMinutes });
 
   useEffect(() => {
-    latest.current = { time, onChange, snapMinutes };
+    latest.current = { time, onChange, onRelease, snapMinutes };
   });
 
   useEffect(() => {
@@ -75,6 +124,7 @@ export const Clock = ({ time, onChange, snapMinutes = 5, minuteRing = false }: C
 
       if (next.hour !== time.hour || next.minute !== time.minute) {
         latest.current.time = next; // several moves can arrive before the next render
+        movedRef.current = true;
         onChange(next);
       }
     };
@@ -93,7 +143,9 @@ export const Clock = ({ time, onChange, snapMinutes = 5, minuteRing = false }: C
     };
 
     const release = () => {
+      if (!handRef.current) return;
       handRef.current = null;
+      if (movedRef.current) latest.current.onRelease?.(latest.current.time);
       setActiveHand(null);
     };
 
@@ -109,9 +161,12 @@ export const Clock = ({ time, onChange, snapMinutes = 5, minuteRing = false }: C
     };
   }, []);
 
+  const canMove = (hand: Hand) => onChange !== undefined && (movable ?? hand) === hand;
+
   const grab = (hand: Hand) => (e: React.PointerEvent | React.TouchEvent) => {
-    if (!onChange) return;
+    if (!canMove(hand)) return;
     if (e.type !== 'touchstart') e.preventDefault(); // no text selection while dragging
+    if (handRef.current !== hand) movedRef.current = false; // a touch also arrives as a pointer
     handRef.current = hand;
     setActiveHand(hand);
   };
@@ -119,10 +174,14 @@ export const Clock = ({ time, onChange, snapMinutes = 5, minuteRing = false }: C
   const renderHand = (hand: Hand, angle: number, color: string, length: number, width: number) => (
     <g
       data-hand={hand}
+      className={focus && focus !== hand ? 'hand-faded' : undefined}
       transform={`rotate(${angle} 150 150)`}
       onPointerDown={grab(hand)}
       onTouchStart={grab(hand)}
-      style={{ cursor: onChange ? (activeHand === hand ? 'grabbing' : 'grab') : 'default' }}
+      style={{
+        cursor: activeHand === hand ? 'grabbing' : 'grab',
+        pointerEvents: canMove(hand) ? undefined : 'none',
+      }}
     >
       <line x1="150" y1="150" x2="150" y2={150 - length} stroke={color} strokeWidth={width} strokeLinecap="round" />
       <circle cx="150" cy="150" r={width * 1.5} fill={color} />
@@ -134,13 +193,26 @@ export const Clock = ({ time, onChange, snapMinutes = 5, minuteRing = false }: C
     </g>
   );
 
+  const margin = (Number(minuteRing) + Number(hourRing)) * RING_WIDTH;
+  const ghostAngle = ghost && (ghost.hand === 'minute' ? minuteHandAngle : hourHandAngle)(ghost.time);
+
   return (
     <div ref={containerRef} className="clock">
-      <svg viewBox={minuteRing ? '-30 -30 360 360' : '0 0 300 300'} width="100%" height="100%">
-        {minuteRing && MINUTE_RING}
+      <svg viewBox={`${-margin} ${-margin} ${300 + 2 * margin} ${300 + 2 * margin}`} width="100%" height="100%">
+        {hourRing && <Ring name="hour-ring" position={minuteRing ? 1 : 0} label={hour => hour + 12} />}
+        {minuteRing && <Ring name="minute-ring" position={0} label={hour => hour * 5} />}
         <circle cx="150" cy="150" r="145" fill="var(--clock-face)" stroke="var(--clock-border)" strokeWidth="10" />
+        {arc && <Arc from={arc.from} to={time.minute} fullCircle={arc.fullCircle} />}
         {TICKS}
-        {NUMBERS}
+        <Numbers onPick={onPick} glow={glow} />
+        {ghost && (
+          <line
+            className="hand-ghost"
+            x1="150" y1="150" x2="150" y2={ghost.hand === 'minute' ? 35 : 75}
+            stroke={`var(--${ghost.hand}-hand)`}
+            transform={`rotate(${ghostAngle} 150 150)`}
+          />
+        )}
         {renderHand('minute', minuteHandAngle(time), 'var(--minute-hand)', 110, 6)}
         {renderHand('hour', hourHandAngle(time), 'var(--hour-hand)', 70, 8)}
         <circle cx="150" cy="150" r="8" fill="#333" />

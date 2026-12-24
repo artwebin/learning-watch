@@ -1,3 +1,4 @@
+import { ownedGear, type Gear } from './outfit';
 import type { Phase } from './gameEngine';
 import { currentStreak, DAILY_GOAL, type Progress } from './progress';
 
@@ -67,6 +68,8 @@ export interface Reward {
   /** Days in a row, when today's goal was just reached. */
   streak: number | null;
   stickers: Sticker[];
+  /** New things for Tika to wear. */
+  gear: Gear[];
 }
 
 /** What the child has won between two states, or null when there is nothing to celebrate. */
@@ -79,6 +82,7 @@ export const newReward = (before: Progress, after: Progress, profileId: string, 
       ...albumStickers(profileId, after.score).slice(albumStickers(profileId, before.score).length),
       ...STREAK_STICKERS.filter(s => s.days > before.bestStreak && s.days <= after.bestStreak),
     ],
+    gear: ownedGear(after.score).filter(g => g.stars > before.score),
   };
-  return reward.phase || reward.streak || reward.stickers.length > 0 ? reward : null;
+  return reward.phase || reward.streak || reward.stickers.length > 0 || reward.gear.length > 0 ? reward : null;
 };

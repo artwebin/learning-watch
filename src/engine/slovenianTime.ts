@@ -33,6 +33,12 @@ const minutesCounted = (n: number) => {
   return `${numberWord(n)} ${n === 3 || n === 4 ? 'minute' : 'minut'}`;
 };
 
+/** "nastavi na 1 minuto, 2 minuti, 3 minute, 5 minut" */
+export const minutesText = (n: number): string => {
+  const end = n % 100;
+  return `${n} ${end === 1 ? 'minuto' : end === 2 ? 'minuti' : end === 3 || end === 4 ? 'minute' : 'minut'}`;
+};
+
 /** How the time is said in everyday Slovenian: 3:15 is "četrt na štiri". */
 export const spokenTime = ({ hour, minute }: Time): string => {
   const now = hour % 12 || 12;
@@ -67,6 +73,7 @@ export const toSpeech = (text: string): string =>
       `${at ? `${at}${hourIh(Number(h))}` : hourNominative(Number(h))}${minuteDigits(Number(m))}`)
     .replace(/ = /g, ' je ')
     .replace(/ \+ /g, ' plus ')
+    .replace(/ − /g, ' minus ')
     .replace(/[»«\p{Extended_Pictographic}\uFE0F]/gu, '')
     .replace(/\s+/g, ' ')
     .trim();

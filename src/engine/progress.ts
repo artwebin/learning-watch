@@ -15,6 +15,8 @@ export interface Progress {
   days: Record<string, number>;
   /** Most days in a row with the daily goal reached. */
   bestStreak: number;
+  /** Phases whose lesson was finished or skipped. */
+  lessons: Phase[];
 }
 
 export const MAX_REVIEW = 20;
@@ -33,6 +35,7 @@ export const newProgress = (): Progress => ({
   recent: {},
   days: {},
   bestStreak: 0,
+  lessons: [],
 });
 
 /** Adds one correct answer; on the highest phase it may unlock and enter the next one. */
@@ -57,6 +60,13 @@ export const isPhaseFinished = (progress: Progress, phase: Phase): boolean =>
   phase === SPEEDRUN_PHASE
     ? progress.speedrunHighscore > 0
     : (progress.phaseWins[phase] ?? 0) >= WINS_TO_UNLOCK[phase];
+
+/** A lesson opens by itself once, and never on a phase the child has already mastered. */
+export const needsLesson = (progress: Progress, phase: Phase): boolean =>
+  phase !== SPEEDRUN_PHASE && !progress.lessons.includes(phase) && !isPhaseFinished(progress, phase);
+
+export const markLesson = (progress: Progress, phase: Phase): Progress =>
+  progress.lessons.includes(phase) ? progress : { ...progress, lessons: [...progress.lessons, phase] };
 
 const withoutTask = (review: ReviewItem[], task: Task) =>
   review.filter(item => item.kind !== task.kind || !sameFace(item, task.target));

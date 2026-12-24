@@ -31,6 +31,11 @@ export interface Option {
   label: string;
 }
 
+export interface Elapsed {
+  start: Time;
+  minutes: number;
+}
+
 /** An event from the child's day that gives a plain task a meaning. */
 export interface Scene {
   emoji: string;
@@ -51,6 +56,8 @@ export interface Task {
   options: Option[];
   /** Word problem (phase 7 only). */
   story: string;
+  /** What the word problem tells: when it starts and how many minutes pass. */
+  elapsed: Elapsed | null;
   scene: Scene | null;
   /** The child got this one wrong before. */
   isReview: boolean;
@@ -67,7 +74,7 @@ const SCENE_CHANCE = 0.3;
 const randomInt = (n: number) => Math.floor(Math.random() * n);
 const pick = <T,>(items: readonly T[]): T => items[randomInt(items.length)];
 
-const shuffle = <T,>(items: T[]): T[] => {
+export const shuffle = <T,>(items: readonly T[]): T[] => {
   const result = [...items];
   for (let i = result.length - 1; i > 0; i--) {
     const j = randomInt(i + 1);
@@ -116,12 +123,13 @@ export const isValidReview = ({ kind, hour, minute }: ReviewItem): boolean => {
 const generateStoryTarget = (): Time => ({ hour: randomInt(10) + 8, minute: pick(QUARTERS) }); // 8:00 to 17:45
 
 /** A word problem whose answer is the given time. */
-const generateStory = (target: Time): string => {
+const generateStory = (target: Time): { story: string; elapsed: Elapsed } => {
   const duration = pick([15, 30, 45, 60]);
-  const start = target.hour * 60 + target.minute - duration;
-  const startStr = formatTime({ hour: Math.floor(start / 60), minute: start % 60 });
+  const total = target.hour * 60 + target.minute - duration;
+  const start = { hour: Math.floor(total / 60), minute: total % 60 };
+  const startStr = formatTime(start);
 
-  return pick([
+  const story = pick([
     `Pouk se začne ob ${startStr} in traja ${duration} minut. Nastavi kazalce na konec pouka!`,
     `Zdaj je ${startStr}. Čez ${duration} minut greš na bajramsko veselico. Ob kateri uri moraš iti?`,
     `Na avtobus čakaš ob ${startStr}. Vožnja traja ${duration} minut. Ob kateri uri prispeš na cilj?`,
@@ -133,6 +141,7 @@ const generateStory = (target: Time): string => {
     `Film se začne ob ${startStr} in traja ${duration} minut. Kdaj se konča?`,
     `Prijatelj te čaka ob ${startStr}. Skupaj se igrata ${duration} minut. Kdaj se poslovita?`,
   ]);
+  return { story, elapsed: { start, minutes: duration } };
 };
 
 /** Next or previous hour within the same half of the day (1-12 or 13-23). */
@@ -195,7 +204,7 @@ const buildTask = (kind: Phase, target: Time, isReview: boolean, scene: Scene | 
     target,
     start: generateStart(target),
     options: options.map(time => ({ time, label: label(time) })),
-    story: kind === 7 ? generateStory(target) : '',
+    ...(kind === 7 ? generateStory(target) : { story: '', elapsed: null }),
     scene,
     isReview,
   };

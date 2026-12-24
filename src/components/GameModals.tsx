@@ -1,12 +1,12 @@
-import { BADGES, daysCounted, PHASE_HINTS } from '../content';
-import { EXACT_PHASE, formatDigital, formatTime, stageNumber, type Phase, type Task } from '../engine/gameEngine';
+import { BADGES, daysCounted } from '../content';
+import { stageNumber } from '../engine/gameEngine';
+import type { Outfit } from '../engine/outfit';
 import { currentStreak, DAILY_GOAL, dayKey, isPhaseFinished } from '../engine/progress';
 import {
   ALBUM, ALBUM_SIZE, albumStickers, STARS_PER_STICKER, STREAK_STICKERS, type Reward, type Sticker,
 } from '../engine/rewards';
-import { spokenTime } from '../engine/slovenianTime';
 import type { Profile } from '../lib/profiles';
-import { Clock } from './Clock';
+import { Tika } from './Tika';
 import { BigButton, Modal, Panel, SwitchPlayerIcon } from './ui';
 
 interface CloseProps {
@@ -14,7 +14,7 @@ interface CloseProps {
 }
 
 /** Everything won with one answer, together in one window. */
-export const RewardModal = ({ reward, onClose }: CloseProps & { reward: Reward }) => (
+export const RewardModal = ({ reward, outfit, onClose }: CloseProps & { reward: Reward; outfit: Outfit }) => (
   <Modal label="Nagrada">
     <h1 className="task-title">ČESTITKE! 🎉</h1>
     {reward.phase && (
@@ -33,6 +33,12 @@ export const RewardModal = ({ reward, onClose }: CloseProps & { reward: Reward }
         ))}
       </div>
     )}
+    {reward.gear.map(gear => (
+      <figure key={gear.id} className="new-gear">
+        <Tika outfit={{ ...outfit, [gear.slot]: gear.id }} mood="happy" />
+        <figcaption>Novo za Tiko: <strong>{gear.name}</strong>! Najdeš na zemljevidu 🗺️</figcaption>
+      </figure>
+    ))}
     {reward.streak && (
       <p>
         🔥 Današnji cilj je dosežen!
@@ -40,32 +46,6 @@ export const RewardModal = ({ reward, onClose }: CloseProps & { reward: Reward }
       </p>
     )}
     <BigButton variant="success" onClick={onClose}>Nadaljuj</BigButton>
-  </Modal>
-);
-
-export const PhaseIntroModal = ({ phase, onClose }: CloseProps & { phase: Phase }) => (
-  <Modal label={`Stopnja ${stageNumber(phase)}`}>
-    <div className="modal-emoji">🎓</div>
-    <h1 className="task-title">Stopnja {stageNumber(phase)}</h1>
-    <p>{PHASE_HINTS[phase]}</p>
-    <BigButton onClick={onClose}>Razumem, gremo!</BigButton>
-  </Modal>
-);
-
-export const HintModal = ({ task, showSolution, onClose }: CloseProps & { task: Task; showSolution: boolean }) => (
-  <Modal label="Namig" accent="var(--btn-idle)">
-    <h1 className="task-title">{showSolution ? 'Joj, ni čisto prav! 🕒' : 'Potrebuješ pomoč? 💡'}</h1>
-    {showSolution && (
-      <>
-        <div className="solution-time">
-          {task.kind === 6 ? formatDigital(task.target) : formatTime(task.target)}
-          <span className="solution-words">{spokenTime(task.target)}</span>
-        </div>
-        <div className="solution-clock"><Clock time={task.target} minuteRing={task.kind === EXACT_PHASE} /></div>
-      </>
-    )}
-    <p>{PHASE_HINTS[task.kind]}</p>
-    <BigButton onClick={onClose}>Razumem!</BigButton>
   </Modal>
 );
 
@@ -136,11 +116,14 @@ export const LegendPanel = ({ onClose }: CloseProps) => (
     <ul>
       <li><strong className="legend-hour">Rdeči kazalec</strong> vedno kaže <strong>ure</strong>.</li>
       <li><strong className="legend-minute">Zeleni kazalec</strong> vedno kaže <strong>minute</strong>.</li>
+      <li>Za popoldanske ure prištej 12: 3 popoldne je 15:00. Vidiš jih na rdečem krogu, ki ga vklopi gumb »24h«.</li>
       <li>Ko premikaš zeleni kazalec, se počasi premika tudi rdeči, tako kot na pravi uri.</li>
     </ul>
 
     <h3>Ikone</h3>
     <ul className="plain-list">
+      <li>🦉 <strong>Pomoč:</strong> Tika te vodi korak za korakom do odgovora. Naloga se pozneje vrne, da jo poskusiš še brez pomoči.</li>
+      <li>🗺️ <strong>Zemljevid:</strong> Izberi stopnjo, ponovi lekcijo ali obleci Tiko.</li>
       <li>⭐ <strong>Zvezdice:</strong> Število vseh pravilnih odgovorov. Več kot rešiš, več jih imaš!</li>
       <li>🏆 <strong>Nagrade:</strong> Tu so tvoje sličice in značke. Sličico dobiš za vsakih 10 zvezdic, značko za vsako opravljeno stopnjo.</li>
       <li>🔥 <strong>Dnevi zapored:</strong> Vsak dan zberi 5 pravilnih odgovorov.</li>
@@ -156,12 +139,12 @@ export const LegendPanel = ({ onClose }: CloseProps) => (
     <h3>Kako napredovati?</h3>
     <p>
       Za naslednjo stopnjo zbiraj <strong>pravilne odgovore</strong> na svoji najvišji stopnji. Koliko jih
-      potrebuješ, piše pod gumbom Preveri. Napačen odgovor ti ne vzame ničesar. Če se zmotiš 3-krat zapored, ti pokažemo rešitev in dobiš novo nalogo.
+      potrebuješ, piše pod gumbom Preveri. Napačen odgovor ti ne vzame ničesar. Če se zmotiš dvakrat, ti Tika pomaga do odgovora.
     </p>
 
     <h3>Vadba nižjih stopenj 🔁</h3>
     <p>
-      Kadar koli se lahko vrneš na nižjo stopnjo: izberi jo v <strong>spustnem meniju s stopnjo</strong>.
+      Kadar koli se lahko vrneš na nižjo stopnjo: izberi jo na <strong>zemljevidu</strong>.
       Tvoj napredek se ne bo izgubil.
     </p>
     <BigButton onClick={onClose}>Razumem</BigButton>

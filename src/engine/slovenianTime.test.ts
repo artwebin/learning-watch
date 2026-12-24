@@ -45,4 +45,5 @@ it('makes written text ready for reading aloud', () => {
   expect(toSpeech('Nastavi uro na 7:05.')).toBe('Nastavi uro na sedem nič pet.');
   expect(toSpeech('»Pol štirih« je 3:30! 🕒')).toBe('Pol štirih je tri trideset!');
   expect(toSpeech('5 = 2 + 3')).toBe('5 je 2 plus 3');
+  expect(toSpeech('16 − 12 = 4')).toBe('16 minus 12 je 4');
 });

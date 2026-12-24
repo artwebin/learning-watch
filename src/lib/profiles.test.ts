@@ -96,6 +96,20 @@ describe('storage', () => {
     expect(loadStore().profiles[0].routine).toEqual({ lunch: null });
   });
 
+  it('keeps lessons and what Tika wears, and drops unknown ones', () => {
+    const store = addProfile(empty, 'Luka', '🐼');
+    store.profiles[0].outfit = { head: 'cap', neck: 'bow' };
+    store.profiles[0].progress = { ...store.profiles[0].progress, lessons: [1, 2] };
+    saveStore(store);
+    expect(loadStore()).toEqual(store);
+
+    data.set(STORAGE_KEY, JSON.stringify({
+      profiles: [{ id: 'a', name: 'Ana', outfit: { head: 'bow', eyes: 'glasses', tail: 'cap' }, progress: { lessons: [1, 'x', 99] } }],
+    }));
+    expect(loadStore().profiles[0].outfit).toEqual({ eyes: 'glasses' });
+    expect(loadStore().profiles[0].progress.lessons).toEqual([1]);
+  });
+
   it('repairs impossible values', () => {
     data.set(STORAGE_KEY, JSON.stringify({
       profiles: [{ id: 'a', name: ' Luka ', avatar: '?', progress: { maxUnlockedPhase: 3, currentPhase: 99, score: -5 } }],

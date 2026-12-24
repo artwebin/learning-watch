@@ -30,18 +30,19 @@ export const PHASE_NAMES: Record<Phase, string> = {
   11: 'Natančne minute',
 };
 
-export const PHASE_HINTS: Record<Phase, string> = {
-  1: 'Pri polnih urah je dolgi (zeleni) kazalec vedno na številki 12! Kratki (rdeči) kazalec pa vedno kaže točno na številko ure, ki jo iščemo.',
-  2: 'Pri polovičnih urah je dolgi (zeleni) kazalec vedno na številki 6, kar pomeni 30 minut. Kratki (rdeči) kazalec pa mora biti vedno na sredini med dvema urama!',
-  3: 'Četrtinke pomenijo 15 ali 45 minut. Če je 15 minut, je zeleni kazalec obrnjen na 3. Če je 45 minut, pa na 9!',
-  4: 'Vsaka številka na uri pomeni 5 minut: 1 je 5 minut, 2 je 10 minut, 3 je 15 minut ... Poglej, kam mora kazati dolgi (zeleni) kazalec, in štej po 5!',
-  5: '24-urni format je preprost: Uram popoldne preprosto prištej 12! (Primer: 2 popoldne = 2 + 12 = 14:00, 5 popoldne = 5 + 12 = 17:00).',
-  6: 'Najprej poglej, kam točno kaže rdeči kazalec za uro. Nato poglej, na kateri številki je zeleni kazalec in to številko pomnoži s 5 za minute!',
-  7: 'Pri besedilni nalogi najprej poišči, ob kateri uri se dogodek začne. Nato na uri prištej še minute, kolikor dogodek traja.',
-  8: 'To je mešana faza, zato dobro preberi navodila zgoraj! Včasih je treba prebrati uro, včasih nastaviti kazalce ali rešiti uganko.',
-  9: 'Reši čim več mešanih nalog v 60 sekundah!',
-  10: 'Vedno povemo uro, ki šele prihaja! Četrt na štiri je 3:15, pol štirih je 3:30, tri četrt na štiri pa je 3:45.',
-  11: 'Najprej štej po 5 do zadnje številke pred zelenim kazalcem. Nato za vsako črtico naprej prištej še 1 minuto!',
+/** Places on the map of Tika's world. */
+export const PLACES: Record<Phase, { name: string; emoji: string; around: string }> = {
+  1: { name: 'Vas polnih ur', emoji: '🏡', around: '🌳' },
+  2: { name: 'Polovični most', emoji: '🌉', around: '🌼' },
+  3: { name: 'Sadovnjak četrtink', emoji: '🍎', around: '🐿️' },
+  10: { name: 'Klepetavi gozd', emoji: '🌲', around: '🦜' },
+  4: { name: 'Reka minut', emoji: '🛶', around: '🐟' },
+  11: { name: 'Gora natančnosti', emoji: '⛰️', around: '🦅' },
+  5: { name: 'Otok 24 ur', emoji: '🏝️', around: '🐬' },
+  6: { name: 'Digitalno mesto', emoji: '🏙️', around: '🚕' },
+  7: { name: 'Grad zgodb', emoji: '🏰', around: '🐉' },
+  8: { name: 'Sejem vseh ur', emoji: '🎪', around: '🎈' },
+  9: { name: 'Dirkališče', emoji: '🏁', around: '🏎️' },
 };
 
 export const BADGES: { phase: Phase; title: string; emoji: string }[] = [

@@ -50,6 +50,29 @@ class AudioEngine {
     }
   }
 
+  /** Quiet two notes for a finished step of help or a lesson. */
+  public playStep() {
+    if (!this.enabled) return;
+    try {
+      const ctx = this.getContext();
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.setValueAtTime(659.25, now);        // E5
+      osc.frequency.setValueAtTime(880, now + 0.1);     // A5
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(0.15, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      osc.start(now);
+      osc.stop(now + 0.35);
+    } catch (e) {
+      console.warn("Audio play failed", e);
+    }
+  }
+
   public playFail() {
     if (!this.enabled) return;
     try {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyWin, countCorrect, currentStreak, DAILY_GOAL, newProgress, type Progress } from './progress';
+import { GEAR, isWearing, toggleGear } from './outfit';
 import { ALBUM, ALBUM_SIZE, albumStickers, newReward, STREAK_STICKERS } from './rewards';
 
 const today = '2026-03-02';
@@ -67,7 +68,7 @@ describe('newReward', () => {
 
   it('joins a new stage with the daily goal', () => {
     const p = at({ maxUnlockedPhase: 1, score: 4, phaseWins: { 1: 4 }, days: { [today]: 4 } });
-    expect(newReward(p, answer(p), 'a', today)).toEqual({ phase: 2, streak: 1, stickers: [] });
+    expect(newReward(p, answer(p), 'a', today)).toEqual({ phase: 2, streak: 1, stickers: [], gear: [GEAR[0]] });
   });
 
   it('celebrates the goal once a day', () => {
@@ -88,5 +89,16 @@ describe('newReward', () => {
     expect(newReward(first, answer(first), 'a', today)).toMatchObject({ streak: 3, stickers: [{ emoji: '🥉' }] });
     const again = at({ days, bestStreak: 5 });
     expect(newReward(again, answer(again), 'a', today)).toMatchObject({ streak: 3, stickers: [] });
+  });
+});
+
+describe('outfit', () => {
+  it('has one thing per slot and takes it off again', () => {
+    const [cap, party] = GEAR.filter(g => g.slot === 'head');
+    const first = toggleGear({ neck: 'bow' }, cap);
+    const second = toggleGear(first, party);
+    expect(isWearing(second, cap)).toBe(false);
+    expect(second).toEqual({ neck: 'bow', head: party.id });
+    expect(toggleGear(second, party)).toEqual({ neck: 'bow' });
   });
 });

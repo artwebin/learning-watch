@@ -1,43 +1,62 @@
 import { useEffect, useRef, useState } from 'react';
-import { daysCounted, PHASE_HINTS, PHASE_TITLES, taskQuestion } from '../content';
+import { daysCounted, PHASE_NAMES, PHASE_TITLES, taskQuestion } from '../content';
 import { audio } from '../engine/audioEngine';
-import type { Time } from '../engine/clockMath';
+import { minutesMoved, type Time } from '../engine/clockMath';
+import { diagnose, helpGuide, lessonGuide } from '../engine/coach';
 import {
   createTask, EXACT_PHASE, formatTime, isCorrect, isUnlocked, MIXED_PHASE, PHASES, SPEEDRUN_PHASE, SPOKEN_PHASE,
   stageNumber, WINS_TO_UNLOCK, type Phase,
 } from '../engine/gameEngine';
+import type { Outfit } from '../engine/outfit';
 import {
-  applyWin, clearMistake, countCorrect, currentStreak, DAILY_GOAL, dayKey, recordFirstAnswer, recordMistake,
-  type Progress,
+  applyWin, clearMistake, countCorrect, currentStreak, DAILY_GOAL, dayKey, markLesson, needsLesson,
+  recordFirstAnswer, recordMistake, type Progress,
 } from '../engine/progress';
 import { newReward, type Reward } from '../engine/rewards';
 import { spokenTime } from '../engine/slovenianTime';
+import { useGuide } from '../hooks/useGuide';
 import { useSpeedrun } from '../hooks/useSpeedrun';
 import type { Profile } from '../lib/profiles';
 import { speak, stopSpeaking, useCanSpeak } from '../lib/speech';
 import { Clock } from './Clock';
-import {
-  HintModal, LegendPanel, PhaseIntroModal, RewardModal, RewardsPanel, SpeedrunEndModal, SpeedrunStartModal,
-  VoiceHelpPanel,
-} from './GameModals';
+import { LegendPanel, RewardModal, RewardsPanel, SpeedrunEndModal, SpeedrunStartModal, VoiceHelpPanel } from './GameModals';
+import { GuidePanel, TikaSays } from './GuidePanel';
+import { Tika } from './Tika';
 import { BigButton, SwitchPlayerIcon } from './ui';
+import { WorldMap } from './WorldMap';
 
-type OpenModal = 'reward' | 'intro' | 'hint' | 'solution' | 'badges' | 'legend' | 'voiceHelp' | null;
+type OpenModal = 'map' | 'reward' | 'badges' | 'legend' | 'voiceHelp' | null;
 
 /** Phases where counting minutes is the point, so the ring starts switched on. */
 const RING_PHASES: readonly Phase[] = [3, 4, EXACT_PHASE];
+
+/** The same for the ring with hours 13-24. */
+const HOUR_RING_PHASES: readonly Phase[] = [5];
+
+/** After this long without a move, Tika asks whether the child is stuck. */
+const IDLE_MS = 30_000;
+
+/** Tika's words beside the task. */
+interface Tip {
+  text: string;
+  /** Adds a button that starts the help. */
+  offer?: boolean;
+  /** Read the task aloud after it. */
+  withTask?: boolean;
+}
 
 interface Props {
   profile: Profile;
   updateProgress: (update: (progress: Progress) => Progress) => void;
   onReadAloudChange: (readAloud: boolean) => void;
+  onOutfitChange: (outfit: Outfit) => void;
   muted: boolean;
   onMutedChange: (muted: boolean) => void;
   onSwitchPlayer: () => void;
 }
 
 export const Game = ({
-  profile, updateProgress, onReadAloudChange, muted, onMutedChange, onSwitchPlayer,
+  profile, updateProgress, onReadAloudChange, onOutfitChange, muted, onMutedChange, onSwitchPlayer,
 }: Props) => {
   const { progress } = profile;
   const { currentPhase: phase, maxUnlockedPhase } = progress;
@@ -48,12 +67,23 @@ export const Game = ({
   const [choice, setChoice] = useState<Time | null>(null);
   const [feedback, setFeedback] = useState<'idle' | 'success' | 'fail'>('idle');
   const [fails, setFails] = useState(0);
-  const [modal, setModal] = useState<OpenModal>(isSpeedrun ? null : 'intro');
+  const [modal, setModal] = useState<OpenModal>('map');
   const [reward, setReward] = useState<Reward | null>(null);
-  const [introsSeen, setIntrosSeen] = useState<Phase[]>([phase]);
+  /** This task was solved together with Tika, so it doesn't count as known. */
+  const [helped, setHelped] = useState(false);
+  const [tip, setTip] = useState<Tip | null>(null);
   const [isRecord, setIsRecord] = useState(false);
   const [ringChoice, setRingChoice] = useState<Partial<Record<Phase, boolean>>>({});
+  const [hourRingChoice, setHourRingChoice] = useState<Partial<Record<Phase, boolean>>>({});
   const showRing = ringChoice[phase] ?? RING_PHASES.includes(phase);
+  const showHourRing = hourRingChoice[phase] ?? HOUR_RING_PHASES.includes(phase);
+
+  const guide = useGuide((kind, time, message) => {
+    if (kind === 'lesson') updateProgress(p => markLesson(p, phase));
+    else if (task.mode === 'set') setHandTime(time);
+    setTip({ text: message, offer: kind === 'lesson', withTask: kind === 'lesson' });
+  });
+  const { run, step } = guide;
 
   const speedrun = useSpeedrun(finalScore => {
     audio.playLevelUp();
@@ -74,17 +104,17 @@ export const Game = ({
         'Čestitke!',
         reward?.phase && `Odklenjena je stopnja ${stageNumber(reward.phase)}.`,
         ...(reward?.stickers ?? []).map(s => `Nova sličica: ${s.name}.`),
+        ...(reward?.gear ?? []).map(g => `Novo za Tiko: ${g.name}.`),
         reward?.streak && 'Današnji cilj je dosežen!',
       ].filter(Boolean).join(' ');
-      case 'intro': return PHASE_HINTS[phase];
-      case 'hint': return PHASE_HINTS[task.kind];
-      case 'solution': return `Pravilen odgovor je ${spokenAnswer}. ${PHASE_HINTS[task.kind]}`;
       case null: break;
       default: return '';
     }
     if (isSpeedrun && speedrun.status !== 'playing') return '';
+    if (run) return guide.text;
     if (feedback === 'fail') return '';
     if (feedback === 'success') return isSpeedrun ? '' : spokenAnswer;
+    if (tip) return tip.withTask ? `${tip.text} ${taskQuestion(task)}` : tip.text;
     return taskQuestion(task);
   };
   const speech = readAloud ? textToRead() : '';
@@ -94,28 +124,65 @@ export const Game = ({
     if (!speech) return;
     speak(speech);
     return stopSpeaking;
-  }, [speech, task]);
+  }, [speech, task, run?.misses]);
+
+  const canOfferHelp = modal === null && !run && !tip && feedback === 'idle' && !isSpeedrun;
+  useEffect(() => {
+    if (!canOfferHelp) return;
+    const timer = setTimeout(
+      () => setTip({ text: 'Se je kaj zataknilo? Z veseljem ti pomagam!', offer: true }), IDLE_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [canOfferHelp, task, handTime, choice]);
 
   const nextTask = (forPhase: Phase, review = progress.review) => {
     const next = createTask(forPhase, { review, routine: profile.routine, previous: task });
     setTask(next);
     setHandTime(next.start);
     setChoice(null);
-  };
-
-  const showIntro = (forPhase: Phase) => {
-    const isNew = forPhase !== SPEEDRUN_PHASE && !introsSeen.includes(forPhase);
-    if (isNew) setIntrosSeen([...introsSeen, forPhase]);
-    setModal(isNew ? 'intro' : null);
-  };
-
-  const changePhase = (next: Phase) => {
-    if (!isUnlocked(next, maxUnlockedPhase)) return;
-    updateProgress(p => ({ ...p, currentPhase: next }));
-    speedrun.reset();
     setFails(0);
-    nextTask(next);
-    showIntro(next);
+    setHelped(false);
+    setTip(null);
+  };
+
+  const startLesson = (forPhase: Phase) => {
+    const lesson = lessonGuide(forPhase);
+    if (lesson) guide.start('lesson', lesson, task.start);
+  };
+
+  /** Goes to a place on the map; the first time with a lesson. */
+  const enter = (next: Phase, withLesson = needsLesson(progress, next)) => {
+    if (!isUnlocked(next, maxUnlockedPhase)) return;
+    setModal(null);
+    if (next !== phase) {
+      updateProgress(p => ({ ...p, currentPhase: next }));
+      speedrun.reset();
+      guide.stop();
+      nextTask(next);
+    }
+    if (withLesson) startLesson(next);
+  };
+
+  const openMap = () => {
+    if (isSpeedrun) speedrun.reset();
+    setReward(null);
+    setModal('map');
+  };
+
+  const startHelp = () => {
+    if (fails === 0 && !helped) {
+      updateProgress(p => recordFirstAnswer(recordMistake(p, task), task.kind, false));
+    }
+    setHelped(true);
+    setTip(null);
+    setChoice(null);
+    guide.start('help', helpGuide(task, handTime), task.mode === 'set' ? handTime : task.target);
+  };
+
+  const exitGuide = () => {
+    if (run?.kind === 'lesson') updateProgress(p => markLesson(p, phase));
+    else if (run && task.mode === 'set') setHandTime(run.time);
+    guide.stop();
   };
 
   const afterFeedback = (delay: number, action?: () => void) => {
@@ -140,6 +207,7 @@ export const Game = ({
   const handleSubmit = () => {
     if (!answer) return;
     const today = dayKey(new Date());
+    setTip(null);
 
     if (isCorrect(task, answer)) {
       setFeedback('success');
@@ -152,13 +220,12 @@ export const Game = ({
         return;
       }
 
-      const solvedAtOnce = fails === 0;
+      const solvedAtOnce = fails === 0 && !helped;
       const award = (p: Progress) => {
         const won = countCorrect(applyWin(p), today);
         return solvedAtOnce ? recordFirstAnswer(clearMistake(won, task), task.kind, true) : won;
       };
       const next = award(progress);
-      setFails(0);
       afterFeedback(readAloud ? 2200 : 1500, () => {
         updateProgress(award);
         nextTask(next.currentPhase, next.review);
@@ -179,16 +246,15 @@ export const Game = ({
       return;
     }
 
-    const isFirstAnswer = fails === 0;
+    const isFirstAnswer = fails === 0 && !helped;
     updateProgress(p => {
       const missed = recordMistake(p, task);
       return isFirstAnswer ? recordFirstAnswer(missed, task.kind, false) : missed;
     });
-    const newFails = fails + 1;
-    setFails(newFails >= 3 ? 0 : newFails);
-    afterFeedback(1500, () => {
-      if (newFails >= 3) setModal('solution');
-      else if (newFails === 2) setModal('hint');
+    setFails(fails + 1);
+    afterFeedback(1200, () => {
+      if (fails === 0) setTip({ text: diagnose(task, answer), offer: true });
+      else startHelp();
     });
   };
 
@@ -200,6 +266,31 @@ export const Game = ({
   };
 
   const isBusy = feedback !== 'idle';
+  const action = step?.action;
+  const movesHand = action?.type === 'minute' || action?.type === 'hour' || action?.type === 'advance';
+  const moved = run && action?.type === 'advance' ? minutesMoved(action.start, run.time) : 0;
+  const guideClock = run && step && action && {
+    time: run.time,
+    onChange: movesHand ? guide.moveHands : undefined,
+    onRelease: guide.releaseHand,
+    movable: action.type === 'hour' ? 'hour' as const : 'minute' as const,
+    onPick: action.type === 'pick' ? guide.answer : undefined,
+    snapMinutes: action.type === 'minute' ? action.snap ?? 5 : 5,
+    minuteRing: step.minuteRing || showRing,
+    hourRing: step.hourRing || showHourRing,
+    focus: step.focus,
+    arc: step.arc && moved >= 0
+      ? { from: action.type === 'advance' ? action.start.minute : 0, fullCircle: moved === 60 }
+      : undefined,
+    glow: guide.revealed && action.type === 'pick' ? action.number : undefined,
+    ghost: !guide.revealed ? undefined
+      : action.type === 'hour' ? { hand: 'hour' as const, time: action.time }
+      : action.type === 'minute' ? { hand: 'minute' as const, time: { hour: 12, minute: action.minute } }
+      : action.type === 'advance' ? { hand: 'minute' as const, time: { hour: 12, minute: (action.start.minute + action.minutes) % 60 } }
+      : undefined,
+  };
+  const counter = action?.type === 'minute' ? `${run?.time.minute} min`
+    : action?.type === 'advance' ? `${moved > 0 ? '+' : ''}${moved} min` : null;
   const winsNeeded = WINS_TO_UNLOCK[phase];
   const showUnlockProgress = phase === maxUnlockedPhase;
   const today = dayKey(new Date());
@@ -239,12 +330,16 @@ export const Game = ({
 
       <div className="clock-column">
         <div className={`clock-wrapper ${feedback === 'success' ? 'animate-pop' : feedback === 'fail' ? 'animate-shake' : ''}`}>
-          <Clock
-            time={task.mode === 'choose' ? task.target : handTime}
-            onChange={task.mode === 'set' && !isBusy ? setHandTime : undefined}
-            snapMinutes={task.kind === EXACT_PHASE ? 1 : 5}
-            minuteRing={showRing}
-          />
+          {guideClock ? <Clock {...guideClock} /> : (
+            <Clock
+              time={task.mode === 'choose' ? task.target : handTime}
+              onChange={task.mode === 'set' && !isBusy ? setHandTime : undefined}
+              snapMinutes={task.kind === EXACT_PHASE ? 1 : 5}
+              minuteRing={showRing}
+              hourRing={showHourRing}
+            />
+          )}
+          {counter && <span className="feedback-words minute-count">{counter}</span>}
           {feedback === 'success' && !isSpeedrun ? (
             // The clock stays visible, so the child connects the words with the hands
             <span className="feedback-words">✅ {spokenAnswer}</span>
@@ -266,6 +361,16 @@ export const Game = ({
         >
           min
         </button>
+        <button
+          type="button"
+          className={`ring-btn ring-btn-hours ${showHourRing ? 'on' : ''}`}
+          onClick={() => setHourRingChoice({ ...hourRingChoice, [phase]: !showHourRing })}
+          aria-pressed={showHourRing}
+          title={showHourRing ? 'Skrij popoldanske ure' : 'Pokaži popoldanske ure'}
+          aria-label="Popoldanske ure okoli ure"
+        >
+          24h
+        </button>
       </div>
 
       <div className="info-column game-info">
@@ -277,41 +382,53 @@ export const Game = ({
             <span className="emoji">⭐</span>
             <span>{progress.score}</span>
           </div>
-          <select
-            value={phase}
-            onChange={e => changePhase(Number(e.target.value) as Phase)}
-            disabled={isBusy}
-            className="badge phase-dropdown"
-            aria-label="Stopnja"
-          >
-            {PHASES.map(p => (
-              <option key={p} value={p} disabled={!isUnlocked(p, maxUnlockedPhase)}>
-                Stopnja {stageNumber(p)} {isUnlocked(p, maxUnlockedPhase) ? '' : '🔒'}
-              </option>
-            ))}
-          </select>
+          <button type="button" className="badge map-btn" onClick={openMap} disabled={isBusy}>
+            🗺️ Stopnja {stageNumber(phase)}
+          </button>
         </header>
 
-        <main className="instruction-card">
-          <div className={`phase-badge ${task.isReview || task.scene ? 'review' : ''}`}>
-            {task.isReview ? '🔁 Ponovimo to nalogo!' : task.scene ? `${task.scene.emoji} ${task.scene.text}` : phase === MIXED_PHASE ? `Mešano: ${PHASE_TITLES[task.kind]}` : PHASE_TITLES[phase]}
-          </div>
+        <main className={`instruction-card ${run || tip ? 'guided' : ''}`}>
+          {run?.kind !== 'lesson' && (
+            <>
+              <div className={`phase-badge ${task.isReview || task.scene ? 'review' : ''}`}>
+                {task.isReview ? '🔁 Ponovimo to nalogo!' : task.scene ? `${task.scene.emoji} ${task.scene.text}` : phase === MIXED_PHASE ? `Mešano: ${PHASE_TITLES[task.kind]}` : PHASE_TITLES[phase]}
+              </div>
 
-          <h1 className={`task-title ${task.kind === 7 ? 'task-story' : ''}`}>
-            {task.kind === 7 || task.mode === 'choose' ? taskQuestion(task) : (
-              <>
-                Nastavi uro na:
-                <span className={task.scene?.part ? 'with-part' : ''}>
-                  {task.kind === SPOKEN_PHASE
-                    ? <span className="task-time task-words">{spokenAnswer}</span>
-                    : <span className="task-time">{formatTime(task.target)}</span>}
-                  {task.scene?.part && <span className="task-part"> {task.scene.part}</span>}
-                </span>
-              </>
-            )}
-          </h1>
+              <h1 className={`task-title ${task.kind === 7 ? 'task-story' : ''}`}>
+                {task.kind === 7 || task.mode === 'choose' ? taskQuestion(task) : (
+                  <>
+                    Nastavi uro na:
+                    <span className={task.scene?.part ? 'with-part' : ''}>
+                      {task.kind === SPOKEN_PHASE
+                        ? <span className="task-time task-words">{spokenAnswer}</span>
+                        : <span className="task-time">{formatTime(task.target)}</span>}
+                      {task.scene?.part && <span className="task-part"> {task.scene.part}</span>}
+                    </span>
+                  </>
+                )}
+              </h1>
+            </>
+          )}
 
-          {task.mode === 'choose' && (
+          {run && step && (
+            <>
+              {run.kind === 'lesson' && <div className="phase-badge review lesson-badge">🎓 Lekcija: {PHASE_NAMES[phase]}</div>}
+              <GuidePanel
+                step={step}
+                text={guide.text}
+                outfit={profile.outfit}
+                index={run.index}
+                total={run.guide.steps.length}
+                misses={run.misses}
+                revealed={guide.revealed}
+                exitLabel={run.kind === 'lesson' ? 'Preskoči lekcijo' : 'Poskusim brez pomoči'}
+                onAnswer={guide.answer}
+                onExit={exitGuide}
+              />
+            </>
+          )}
+
+          {!run && task.mode === 'choose' && (
             <div className={`options-grid ${task.kind === SPOKEN_PHASE ? 'options-words' : ''}`}>
               {task.options.map(({ time, label }) => {
                 const isSelected = choice === time;
@@ -335,40 +452,55 @@ export const Game = ({
           )}
         </main>
 
-        <div className="control-panel">
-          <BigButton
-            variant={feedback === 'success' ? 'success' : feedback === 'fail' ? 'fail' : 'primary'}
-            onClick={handleSubmit}
-            disabled={isBusy || !answer || (isSpeedrun && speedrun.status !== 'playing')}
-          >
-            {feedback === 'idle' ? 'Preveri' : feedback === 'success' ? 'Odlično!' : 'Poskusi znova'}
-          </BigButton>
-
-          {!isSpeedrun && (
-            <p className="unlock-progress">
-              {showUnlockProgress && (
-                <span>Nova stopnja: {Math.min(progress.phaseWins[phase] ?? 0, winsNeeded)} / {winsNeeded}</span>
+        {!run && (
+          <div className="control-panel">
+            {tip && (
+              <TikaSays text={tip.text} outfit={profile.outfit} happy={!tip.offer || tip.withTask}>
+                {tip.offer && <button type="button" className="help-btn" onClick={startHelp}>Pomagaj mi 🤝</button>}
+              </TikaSays>
+            )}
+            <div className="answer-row">
+              {!isSpeedrun && !tip && (
+                <button type="button" className="tika-btn" onClick={startHelp} disabled={isBusy} title="Pomagaj mi" aria-label="Pomagaj mi">
+                  <Tika outfit={profile.outfit} />
+                  <span>Pomoč</span>
+                </button>
               )}
-              <span>
-                🔥 {doneToday < DAILY_GOAL ? `Danes: ${doneToday} / ${DAILY_GOAL}`
-                  : streak > 1 ? `${daysCounted(streak)} zapored` : 'Danes opravljeno!'}
-              </span>
-            </p>
-          )}
-          {isSpeedrun && speedrun.status === 'playing' && (
-            <div className={`speedrun-status ${speedrun.timeLeft <= 10 ? 'hurry' : ''}`}>
-              <span>⏱️ Preostali čas: {speedrun.timeLeft} s</span>
-              <span>⭐ {speedrun.score}</span>
+              <BigButton
+                variant={feedback === 'success' ? 'success' : feedback === 'fail' ? 'fail' : 'primary'}
+                onClick={handleSubmit}
+                disabled={isBusy || !answer || (isSpeedrun && speedrun.status !== 'playing')}
+              >
+                {feedback === 'idle' ? 'Preveri' : feedback === 'success' ? 'Odlično!' : 'Poskusi znova'}
+              </BigButton>
             </div>
-          )}
-        </div>
+
+            {!isSpeedrun && (
+              <p className="unlock-progress">
+                {showUnlockProgress && (
+                  <span>Nova stopnja: {Math.min(progress.phaseWins[phase] ?? 0, winsNeeded)} / {winsNeeded}</span>
+                )}
+                <span>
+                  🔥 {doneToday < DAILY_GOAL ? `Danes: ${doneToday} / ${DAILY_GOAL}`
+                    : streak > 1 ? `${daysCounted(streak)} zapored` : 'Danes opravljeno!'}
+                </span>
+              </p>
+            )}
+            {isSpeedrun && speedrun.status === 'playing' && (
+              <div className={`speedrun-status ${speedrun.timeLeft <= 10 ? 'hurry' : ''}`}>
+                <span>⏱️ Preostali čas: {speedrun.timeLeft} s</span>
+                <span>⭐ {speedrun.score}</span>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      {isSpeedrun && speedrun.status === 'idle' && (
+      {isSpeedrun && modal !== 'map' && speedrun.status === 'idle' && (
         <SpeedrunStartModal
           highscore={progress.speedrunHighscore}
           onStart={startSpeedrun}
-          onExit={() => changePhase(MIXED_PHASE)}
+          onExit={() => enter(MIXED_PHASE)}
         />
       )}
       {isSpeedrun && speedrun.status === 'ended' && (
@@ -376,23 +508,22 @@ export const Game = ({
           score={speedrun.score}
           isRecord={isRecord}
           onRepeat={startSpeedrun}
-          onExit={() => changePhase(MIXED_PHASE)}
+          onExit={() => enter(MIXED_PHASE)}
         />
       )}
 
       {modal === 'reward' && reward && (
-        <RewardModal reward={reward} onClose={() => (reward.phase ? showIntro(reward.phase) : setModal(null))} />
+        <RewardModal reward={reward} outfit={profile.outfit} onClose={() => setModal(reward.phase ? 'map' : null)} />
       )}
-      {modal === 'intro' && <PhaseIntroModal phase={phase} onClose={() => setModal(null)} />}
-      {modal === 'hint' && <HintModal task={task} showSolution={false} onClose={() => setModal(null)} />}
-      {modal === 'solution' && (
-        <HintModal
-          task={task}
-          showSolution
-          onClose={() => {
-            setModal(null);
-            nextTask(phase);
-          }}
+      {modal === 'map' && (
+        <WorldMap
+          profile={profile}
+          arrivingFrom={reward?.phase ? PHASES[PHASES.indexOf(reward.phase) - 1] : null}
+          onPlay={next => enter(next)}
+          onLesson={next => enter(next, true)}
+          onOutfitChange={onOutfitChange}
+          onSwitchPlayer={onSwitchPlayer}
+          onSay={text => readAloud && speak(text)}
         />
       )}
       {modal === 'badges' && <RewardsPanel profile={profile} onClose={() => setModal(null)} />}
