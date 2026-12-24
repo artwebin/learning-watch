@@ -1,4 +1,5 @@
-import { sameFace } from './clockMath';
+import { sameFace, type Time } from './clockMath';
+import type { FlowerId, Plant } from './home';
 import { PHASES, SPEEDRUN_PHASE, WINS_TO_UNLOCK, type Phase, type ReviewItem, type Task } from './gameEngine';
 
 export interface Progress {
@@ -27,6 +28,21 @@ export interface Progress {
   calendarWins: number;
   /** Tika's task of the latest day on which the child worked on it. */
   mission: MissionDay;
+  home: HomeState;
+}
+
+/** Tika's house. */
+export interface HomeState {
+  /** Stars spent so far; the collected ones in "score" never go down. */
+  spent: number;
+  /** Ids of the bought things, and of those that now stand in the rooms. */
+  owned: string[];
+  shown: string[];
+  /** Flower beds; null is an empty one. */
+  beds: (Plant | null)[];
+  picked: Partial<Record<FlowerId, number>>;
+  /** Tika's alarm, set on this day for the next morning. */
+  alarm: ({ day: string } & Time) | null;
 }
 
 export const MISSION_IDS = ['balloons', 'workshop', 'memory', 'railway', 'day', 'bakery', 'tasks'] as const;
@@ -72,6 +88,7 @@ export const newProgress = (): Progress => ({
   choreSets: 0,
   calendarWins: 0,
   mission: { day: '', id: 'tasks', count: 0, done: false },
+  home: { spent: 0, owned: [], shown: [], beds: [null, null, null, null, null, null], picked: {}, alarm: null },
 });
 
 /** Adds one correct answer; on the highest phase it may unlock and enter the next one. */
@@ -136,7 +153,7 @@ export const recordFirstAnswer = (progress: Progress, kind: Phase, correct: bool
 export const latestDays = (days: Record<string, number>): Record<string, number> =>
   Object.fromEntries(Object.entries(days).sort(([a], [b]) => a.localeCompare(b)).slice(-MAX_DAYS));
 
-const dayBefore = (day: string): string => {
+export const dayBefore = (day: string): string => {
   const [year, month, date] = day.split('-').map(Number);
   return dayKey(new Date(year, month - 1, date - 1));
 };

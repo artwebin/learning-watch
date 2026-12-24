@@ -28,6 +28,7 @@ import { Clock } from './Clock';
 import { MyDay, type DayTab } from './day/MyDay';
 import { LegendPanel, RewardModal, Rewards, SpeedrunEndModal, SpeedrunStartModal, VoiceHelpPanel } from './GameModals';
 import { GuidePanel, TikaSays } from './GuidePanel';
+import { Home } from './Home';
 import { Hub, type HubTab } from './Hub';
 import { Playground } from './play/Playground';
 import { StageProgress } from './StageProgress';
@@ -154,6 +155,7 @@ export const Game = ({
         reward.phase && `Odklenjena je stopnja ${stageNumber(reward.phase)}.`,
         ...reward.stickers.map(s => `Nova sličica: ${s.name}.`),
         ...reward.gear.map(g => `Novo za Tiko: ${g.name}.`),
+        reward.home && 'Odprta je Tikina hišica!',
         reward.mission && 'Tikina naloga dneva je opravljena!',
         reward.streak && 'Današnji cilj je dosežen!',
       ].filter(Boolean).join(' ');
@@ -422,6 +424,9 @@ export const Game = ({
           onRoundEnd={endRound}
           onMap={() => goTo('map')}
         />
+      )}
+      {tab === 'home' && (
+        <Home profile={profile} onSay={say} onChange={updateProgress} onPlay={playRound} onRoundEnd={endRound} onMap={() => goTo('map')} />
       )}
       {tab === 'day' && <MyDay key={dayTab} profile={profile} countdown={countdown} firstTab={dayTab} onSay={say} onEarn={earn} />}
       {tab === 'wardrobe' && <Wardrobe profile={profile} onChange={onOutfitChange} />}

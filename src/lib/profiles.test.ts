@@ -1,3 +1,4 @@
+import { newProgress } from '../engine/progress';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   addProfile, DAMAGED_KEY, exportStore, importProfiles, LEGACY_KEY, loadStore, removeProfile,
@@ -202,5 +203,30 @@ describe('wardrobe and chores', () => {
     expect(ana.seenGear).not.toContain('balloon');
     expect(ana.chores).toEqual([{ id: 'y', label: 'Branje', emoji: '⭐', when: 'morning' }]);
     expect(ana.progress).toMatchObject({ choreSets: 0, calendarWins: 0, chores: { done: [] } });
+  });
+});
+
+describe("Tika's house", () => {
+  it('is saved', () => {
+    const store = addProfile(empty, 'Luka', '🐼');
+    store.profiles[0].progress.home = {
+      spent: 28, owned: ['rug-round', 'sofa-red'], shown: ['sofa-red'],
+      beds: [null, { flower: 'rose', sownAt: 1000, bloomsAt: 9000, solved: true }, null, null, null, null],
+      picked: { daisy: 2 }, alarm: { day: '2026-03-02', hour: 7, minute: 15 },
+    };
+    saveStore(store);
+    expect(loadStore()).toEqual(store);
+  });
+
+  it('is empty in older saves and drops damaged parts', () => {
+    data.set(STORAGE_KEY, JSON.stringify({ profiles: [
+      { id: 'a', name: 'Ana', progress: { score: 60 } },
+      { id: 'b', name: 'Bor', progress: { home: {
+        spent: -4, owned: ['cat', 'dragon'], shown: ['table', 'cat', 5], beds: [{ flower: 'weed' }, 3], picked: { rose: 'x' }, alarm: { day: 'x', hour: 99, minute: 0 },
+      } } },
+    ] }));
+    const [ana, bor] = loadStore().profiles.map(p => p.progress.home);
+    expect(ana).toEqual(newProgress().home);
+    expect(bor).toEqual({ ...newProgress().home, owned: ['cat'], shown: ['cat'] });
   });
 });

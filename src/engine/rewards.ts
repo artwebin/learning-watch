@@ -1,4 +1,5 @@
 import { isOwned, ownedGear, type Gear } from './outfit';
+import { isHomeOpen } from './home';
 import type { Phase } from './gameEngine';
 import { currentStreak, DAILY_GOAL, type Progress } from './progress';
 
@@ -72,6 +73,8 @@ export interface Reward {
   gear: Gear[];
   /** Tika's task of the day was just finished. */
   mission: boolean;
+  /** All stages are done, so Tika's house has just opened. */
+  home: boolean;
 }
 
 /** What the child has won between two states, or null when there is nothing to celebrate. */
@@ -86,6 +89,7 @@ export const newReward = (before: Progress, after: Progress, profileId: string, 
     ],
     gear: ownedGear(after).filter(g => !isOwned(g, before)),
     mission: after.mission.done && !(before.mission.done && before.mission.day === after.mission.day),
+    home: isHomeOpen(after) && !isHomeOpen(before),
   };
-  return reward.phase || reward.streak || reward.stickers.length > 0 || reward.gear.length > 0 || reward.mission ? reward : null;
+  return reward.phase || reward.streak || reward.stickers.length > 0 || reward.gear.length > 0 || reward.mission || reward.home ? reward : null;
 };

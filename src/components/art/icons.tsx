@@ -21,6 +21,13 @@ const ICONS = {
       <circle cx="24" cy="21" r="4.5" fill="#F59E0B" />
     </>
   ),
+  home: (
+    <>
+      <path d="M10 22 V42 H38 V22 L24 10 Z" fill="#FFE3B8" /><path d="M31 16 L38 22 V42 H31 Z" fill="#F3C98C" />
+      <path d="M5 24 L24 7 L43 24" fill="none" stroke="#F2566B" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M19 42 V33 a5 5 0 0 1 10 0 V42 Z" fill="#94582F" /><circle cx="24" cy="21" r="4" fill="#59BFEF" />
+    </>
+  ),
   day: (
     <>
       <g stroke="#FBA81F" strokeWidth="4.5" strokeLinecap="round">

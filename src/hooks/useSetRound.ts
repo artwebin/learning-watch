@@ -11,7 +11,8 @@ import { dayKey, type MissionId, type Progress } from '../engine/progress';
 const NEXT_MS = 2400;
 
 interface Rules<T> {
-  mission: MissionId;
+  /** Tika's task of the day this counts for. */
+  mission?: MissionId;
   total: number;
   create: (progress: Progress, previous?: T) => T;
   request: (item: T) => string;
@@ -19,6 +20,8 @@ interface Rules<T> {
   saved: (item: T) => Task | null;
   hint: (item: T, answer: Time) => string;
   praise: (item: T) => string;
+  /** What else to save once the answer is right, also when it took more tries. */
+  onSolved?: (progress: Progress, item: T, today: string) => Progress;
 }
 
 /** A round of tasks that are answered by setting the hands of one clock. */
@@ -69,7 +72,13 @@ export function useSetRound<T extends { task: Task }>(
       return;
     }
     audio.playSuccess();
-    if (isFirst) onPlay(p => advanceMission(recordArcadeAnswer(p, rules.saved(item), true, today), rules.mission, today));
+    if (isFirst) {
+      onPlay(p => {
+        const won = recordArcadeAnswer(p, rules.saved(item), true, today);
+        return rules.mission ? advanceMission(won, rules.mission, today) : won;
+      });
+    }
+    if (rules.onSolved) onPlay(p => rules.onSolved!(p, item, today));
     const now = [...results, isFirst];
     setResults(now);
     setIsRight(true);

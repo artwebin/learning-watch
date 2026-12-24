@@ -14,10 +14,14 @@ interface Round {
 }
 
 /** The clock the child sets in a game, with its button. After two wrong tries a dashed hand shows the way. */
-export const SetClock = ({ round, label, frame, children }: {
-  round: Round; label: string; frame: string; children?: ReactNode;
+export const SetClock = ({ round, label, frame, ring, children }: {
+  round: Round; label: string; frame: string;
+  /** Without it, spoken times get the ring with minutes and all others the one with hours 13-24. */
+  ring?: 'minutes';
+  children?: ReactNode;
 }) => {
   const { item: { task }, time, fails, isRight } = round;
+  const withMinutes = ring === 'minutes' || task.kind === SPOKEN_PHASE;
   const isOff = !sameFace(time, task.target);
   // In stories about duration the time that has passed is painted, once the child needs help
   const moved = task.elapsed && (fails > 0 || isRight) ? minutesMoved(task.start, time) : 0;
@@ -28,8 +32,8 @@ export const SetClock = ({ round, label, frame, children }: {
         <Clock
           time={time}
           onChange={round.turn}
-          hourRing={task.kind !== SPOKEN_PHASE}
-          minuteRing={task.kind === SPOKEN_PHASE}
+          hourRing={!withMinutes}
+          minuteRing={withMinutes}
           arc={moved > 0 ? { from: task.start.minute, minutes: moved } : moved < 0 ? { from: time.minute, minutes: -moved } : undefined}
           ghost={fails >= 2 && !isRight && isOff
             ? { hand: time.minute !== task.target.minute ? 'minute' : 'hour', time: task.target } : undefined}

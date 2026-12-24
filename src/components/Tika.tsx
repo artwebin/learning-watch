@@ -5,7 +5,7 @@ import { GEAR_ART, PLAIN, PLUMAGE, RAINBOW } from './gearArt';
 
 interface Props {
   outfit?: Outfit;
-  mood?: 'idle' | 'happy';
+  mood?: 'idle' | 'happy' | 'sleep';
   className?: string;
 }
 
@@ -41,7 +41,9 @@ export const Tika = ({ outfit = {}, mood = 'idle', className = '' }: Props) => {
       <circle cx="41" cy="48" r="18.5" fill="#FFF" stroke={feathers.dark} strokeOpacity="0.25" strokeWidth="1.5" />
       <circle cx="79" cy="48" r="18.5" fill="#FFF" stroke={feathers.dark} strokeOpacity="0.25" strokeWidth="1.5" />
       <g fill="#FF8A80" opacity="0.55"><ellipse cx="30" cy="70" rx="7" ry="4.5" /><ellipse cx="90" cy="70" rx="7" ry="4.5" /></g>
-      {mood === 'happy' ? (
+      {mood === 'sleep' ? (
+        <path d="M31 47 q10 11 20 0 M69 47 q10 11 20 0" fill="none" stroke="#1E1B4B" strokeWidth="5" strokeLinecap="round" />
+      ) : mood === 'happy' ? (
         <path d="M31 51 q10 -13 20 0 M69 51 q10 -13 20 0" fill="none" stroke="#1E1B4B" strokeWidth="5" strokeLinecap="round" />
       ) : (
         <g className="tika-eyes">
