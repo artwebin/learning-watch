@@ -16,6 +16,7 @@ const App = () => {
         <Game
           key={active.id}
           profile={active}
+          rivals={store.profiles.filter(p => p.id !== active.id)}
           updateProgress={updateProgress}
           onReadAloudChange={setReadAloud}
           onOutfitChange={setOutfit}

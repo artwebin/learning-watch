@@ -110,6 +110,13 @@ describe('storage', () => {
     expect(loadStore().profiles[0].progress.lessons).toEqual([1]);
   });
 
+  it('keeps playground records, a perfect zero included, and drops damaged ones', () => {
+    data.set(STORAGE_KEY, JSON.stringify({
+      profiles: [{ id: 'a', name: 'Ana', progress: { games: { 'sense-10': 0, 'memory-digits': 9, 'sense-30': -1, 'sense-60': 'x', other: 3 } } }],
+    }));
+    expect(loadStore().profiles[0].progress.games).toEqual({ 'sense-10': 0, 'memory-digits': 9 });
+  });
+
   it('repairs impossible values', () => {
     data.set(STORAGE_KEY, JSON.stringify({
       profiles: [{ id: 'a', name: ' Luka ', avatar: '?', progress: { maxUnlockedPhase: 3, currentPhase: 99, score: -5 } }],

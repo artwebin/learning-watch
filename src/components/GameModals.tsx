@@ -124,6 +124,7 @@ export const LegendPanel = ({ onClose }: CloseProps) => (
     <ul className="plain-list">
       <li>🦉 <strong>Pomoč:</strong> Tika te vodi korak za korakom do odgovora. Naloga se pozneje vrne, da jo poskusiš še brez pomoči.</li>
       <li>🗺️ <strong>Zemljevid:</strong> Izberi stopnjo, ponovi lekcijo ali obleci Tiko.</li>
+      <li>🎡 <strong>Igrišče:</strong> Igre za zabavo, tudi dvoboj za dva. Najdeš ga na zemljevidu. Zvezdice dobiš samo za naloge.</li>
       <li>⭐ <strong>Zvezdice:</strong> Število vseh pravilnih odgovorov. Več kot rešiš, več jih imaš!</li>
       <li>🏆 <strong>Nagrade:</strong> Tu so tvoje sličice in značke. Sličico dobiš za vsakih 10 zvezdic, značko za vsako opravljeno stopnjo.</li>
       <li>🔥 <strong>Dnevi zapored:</strong> Vsak dan zberi 5 pravilnih odgovorov.</li>

@@ -20,8 +20,8 @@ interface ClockProps {
   hourRing?: boolean;
   /** The other hand fades. */
   focus?: Hand;
-  /** Paints the minutes passed, from this minute to the minute hand. */
-  arc?: { from: number; fullCircle?: boolean };
+  /** Paints this many minutes, clockwise from the given one. Every full hour is a whole circle. */
+  arc?: { from: number; minutes: number };
   /** Shows where a hand belongs. */
   ghost?: { hand: Hand; time: Time };
   /** Number that lights up. */
@@ -85,14 +85,20 @@ const Numbers = ({ onPick, glow }: Pick<ClockProps, 'onPick' | 'glow'>) =>
     );
   });
 
-/** Slice of the face from one minute to another, clockwise. */
-const Arc = ({ from, to, fullCircle }: { from: number; to: number; fullCircle?: boolean }) => {
-  const swept = fullCircle ? 60 : (to - from + 60) % 60;
-  if (swept === 0) return null;
-  if (swept === 60) return <circle className="clock-arc" cx="150" cy="150" r="140" />;
+/** Painted slice of the face. Time beyond an hour lies over the whole circle and looks darker. */
+const Arc = ({ from, minutes }: { from: number; minutes: number }) => {
+  const circles = Math.floor(minutes / 60);
+  const slice = minutes % 60;
   const a = pointAt(140, from * 6);
-  const b = pointAt(140, to * 6);
-  return <path className="clock-arc" d={`M150 150 L${a.x} ${a.y} A140 140 0 ${swept > 30 ? 1 : 0} 1 ${b.x} ${b.y} Z`} />;
+  const b = pointAt(140, (from + slice) * 6);
+  return (
+    <>
+      {Array.from({ length: circles }, (_, i) => <circle key={i} className="clock-arc" cx="150" cy="150" r="140" />)}
+      {slice > 0 && (
+        <path className="clock-arc" d={`M150 150 L${a.x} ${a.y} A140 140 0 ${slice > 30 ? 1 : 0} 1 ${b.x} ${b.y} Z`} />
+      )}
+    </>
+  );
 };
 
 export const Clock = ({
@@ -202,7 +208,7 @@ export const Clock = ({
         {hourRing && <Ring name="hour-ring" position={minuteRing ? 1 : 0} label={hour => hour + 12} />}
         {minuteRing && <Ring name="minute-ring" position={0} label={hour => hour * 5} />}
         <circle cx="150" cy="150" r="145" fill="var(--clock-face)" stroke="var(--clock-border)" strokeWidth="10" />
-        {arc && <Arc from={arc.from} to={time.minute} fullCircle={arc.fullCircle} />}
+        {arc && arc.minutes > 0 && <Arc {...arc} />}
         {TICKS}
         <Numbers onPick={onPick} glow={glow} />
         {ghost && (

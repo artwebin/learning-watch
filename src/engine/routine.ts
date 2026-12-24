@@ -5,7 +5,7 @@ export type EventId = 'wake' | 'breakfast' | 'school' | 'lunch' | 'homework' | '
 /** Times changed by the parents; null switches an event off, a missing one keeps its usual time. */
 export type Routine = Partial<Record<EventId, Time | null>>;
 
-interface DayEvent {
+export interface DayEvent {
   id: EventId;
   emoji: string;
   /** For the parents' list. */

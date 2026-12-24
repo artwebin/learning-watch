@@ -27,6 +27,15 @@ export const minutesMoved = (start: Time, now: Time): number => {
   return moved > HALF_DAY / 2 ? moved - HALF_DAY : moved;
 };
 
+/** The time on a 24-hour clock this many minutes later, or earlier when negative. */
+export const addMinutes = ({ hour, minute }: Time, minutes: number): Time => {
+  const total = mod(hour * 60 + minute + minutes, 2 * HALF_DAY);
+  return { hour: Math.floor(total / 60), minute: total % 60 };
+};
+
+/** 15:20 as the hands show it: 3:20. */
+export const faceTime = (time: Time): Time => fromFaceMinutes(toFaceMinutes(time));
+
 export const minuteHandAngle = ({ minute }: Time): number => minute * 6;
 
 /** The hour hand creeps forward with the minutes, as on a real clock. */

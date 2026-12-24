@@ -13,6 +13,8 @@ export const PHASE_TITLES: Record<Phase, string> = {
   9: 'Speedrun izziv! ⚡',
   10: 'Učimo se povedati čas! 💬',
   11: 'Učimo se natančne minute! 🎯',
+  12: 'Koliko časa mine? ⏳',
+  13: 'Kdaj moraš začeti? 🧳',
 };
 
 /** Short names for the overview for parents. */
@@ -28,6 +30,8 @@ export const PHASE_NAMES: Record<Phase, string> = {
   9: 'Izziv na čas',
   10: 'Čas z besedami',
   11: 'Natančne minute',
+  12: 'Trajanje',
+  13: 'Računanje nazaj',
 };
 
 /** Places on the map of Tika's world. */
@@ -41,6 +45,8 @@ export const PLACES: Record<Phase, { name: string; emoji: string; around: string
   5: { name: 'Otok 24 ur', emoji: '🏝️', around: '🐬' },
   6: { name: 'Digitalno mesto', emoji: '🏙️', around: '🚕' },
   7: { name: 'Grad zgodb', emoji: '🏰', around: '🐉' },
+  12: { name: 'Železnica časa', emoji: '🚂', around: '🌵' },
+  13: { name: 'Letališče odhodov', emoji: '🛫', around: '🧳' },
   8: { name: 'Sejem vseh ur', emoji: '🎪', around: '🎈' },
   9: { name: 'Dirkališče', emoji: '🏁', around: '🏎️' },
 };
@@ -55,13 +61,15 @@ export const BADGES: { phase: Phase; title: string; emoji: string }[] = [
   { phase: 5, title: 'Vojaški Časovnik', emoji: '🌍' },
   { phase: 6, title: 'Digitalni Genij', emoji: '📱' },
   { phase: 7, title: 'Bralec Zgodb', emoji: '📖' },
+  { phase: 12, title: 'Merilec Časa', emoji: '⏳' },
+  { phase: 13, title: 'Kapitan Odhodov', emoji: '🛫' },
   { phase: 8, title: 'Doktor Časa', emoji: '🎓' },
   { phase: 9, title: 'Hitrostni Prvak', emoji: '⚡' },
 ];
 
 /** What the child has to do, as one sentence: shown in parts on screen and read aloud whole. */
 export const taskQuestion = (task: Task): string => {
-  if (task.kind === 7) return task.story;
+  if (task.story) return task.story;
   if (task.mode === 'choose') return task.kind === 10 ? 'Kako povemo ta čas?' : 'Katera ura je to?';
   const time = task.kind === 10 ? spokenTime(task.target) : formatTime(task.target);
   return task.scene

@@ -1,6 +1,6 @@
-import { minutesMoved, sameFace, type Hand, type Time } from './clockMath';
-import { EXACT_PHASE, formatTime, MIXED_PHASE, shuffle, SPOKEN_PHASE, type Phase, type Task } from './gameEngine';
-import { minutesText, spokenTime } from './slovenianTime';
+import { addMinutes, faceTime, minutesMoved, sameFace, type Hand, type Time } from './clockMath';
+import { BACKWARD_PHASE, DURATION_PHASE, EXACT_PHASE, formatTime, MIXED_PHASE, shuffle, SPOKEN_PHASE, type Phase, type Task } from './gameEngine';
+import { durationText, minutesText, spokenTime } from './slovenianTime';
 
 /** What the child does in one step. Every step but "look" is checked before moving on. */
 export type Action =
@@ -12,8 +12,11 @@ export type Action =
   | { type: 'minute'; minute: number; snap?: number }
   /** Move only the hour hand. */
   | { type: 'hour'; time: Time }
-  /** Turn the minute hand forward until this much time has passed. */
-  | { type: 'advance'; start: Time; minutes: number };
+  /**
+   * Turn the minute hand until this much time has passed; negative minutes go back in time.
+   * With "untilTime" the child knows where to stop and finds out how long it takes.
+   */
+  | { type: 'advance'; start: Time; minutes: number; untilTime?: boolean };
 
 export interface Step {
   say: string;
@@ -143,6 +146,77 @@ const storySteps = ({ elapsed }: Task): Step[] => {
   ];
 };
 
+/** How long it takes: first to the full hour, then on, and both parts together. */
+const durationSteps = ({ elapsed }: Task): Step[] => {
+  if (!elapsed) return [];
+  const { start, minutes } = elapsed;
+  const end = addMinutes(start, minutes);
+  const toFullHour = (60 - start.minute) % 60;
+
+  const stretch = (from: Time, length: number, say: string): Step => ({
+    say,
+    action: { type: 'advance', start: from, minutes: length, untilTime: true },
+    time: faceTime(from),
+    focus: 'minute',
+    arc: true,
+  });
+  const intro = `Ura kaže začetek, ${formatTime(start)}. Vrti zeleni kazalec naprej`;
+
+  const first = minutes > 60 && minutes % 60 !== 0 ? minutes - (minutes % 60)
+    : minutes < 60 && toFullHour > 0 && toFullHour < minutes ? toFullHour
+    : minutes;
+  if (first === minutes) {
+    return [stretch(start, minutes, `${intro} do konca, do ${formatTime(end)}. Jaz štejem minute!`)];
+  }
+  const rest = minutes - first;
+  const middle = addMinutes(start, first);
+  const total = durationText(minutes);
+  return [
+    stretch(start, first, first >= 60
+      ? `${intro} za cel krog, do ${formatTime(middle)}. To je 1 ura!`
+      : `${intro} do polne ure, do ${formatTime(middle)}. Jaz štejem minute!`),
+    stretch(middle, rest, `To je ${durationText(first)}. Zdaj pa še od ${formatTime(middle)} do ${formatTime(end)}!`),
+    {
+      say: `${durationText(first)} in še ${durationText(rest)}. Koliko je to skupaj?`,
+      hint: first >= 60 ? 'Cel krog je 1 ura. Minute samo dodaj zraven.' : `Seštej minute: ${first} + ${rest}.`,
+      action: {
+        type: 'choose',
+        answer: total,
+        options: optionsWith(total, [durationText(minutes + 10), durationText(minutes - 5)]),
+      },
+    },
+  ];
+};
+
+/** When to begin: from the known time back. */
+const backwardSteps = ({ elapsed }: Task): Step[] => {
+  if (!elapsed) return [];
+  const { start, minutes } = elapsed;
+  const end = addMinutes(start, minutes);
+  const endStr = formatTime(end);
+  return [
+    {
+      say: 'Najprej poišči uro, ki jo že poznaš. Katera ura je zapisana v nalogi?',
+      hint: 'Še enkrat preberi nalogo zgoraj. Ura je zapisana z dvopičjem.',
+      action: {
+        type: 'choose',
+        answer: endStr,
+        options: optionsWith(endStr, [
+          formatTime({ hour: end.hour - 1, minute: end.minute }),
+          formatTime({ hour: end.hour, minute: (end.minute + 30) % 60 }),
+        ]),
+      },
+    },
+    {
+      say: `Uro sem nastavila na ${endStr}. Začetek je bil prej, zato vrti zeleni kazalec nazaj, dokler ne odšteješ ${minutesText(minutes)}${minutes === 60 ? '. To je cel krog!' : '!'}`,
+      action: { type: 'advance', start: end, minutes: -minutes },
+      time: faceTime(end),
+      focus: 'minute',
+      arc: true,
+    },
+  ];
+};
+
 /** Reading the clock: the hour hand, the minute hand, and only then the answer. */
 const readSteps = ({ kind, target }: Task): Step[] => {
   const hour = faceHour(target.hour);
@@ -209,11 +283,14 @@ const readSteps = ({ kind, target }: Task): Step[] => {
 
 /** Leads the child from what the clock shows now to the answer. */
 export const helpGuide = (task: Task, now: Time): Guide => {
+  if (task.kind === DURATION_PHASE) {
+    return { steps: durationSteps(task), finish: 'Odlično! Zdaj veš, koliko časa mine. Izberi odgovor in pritisni Preveri!' };
+  }
   if (task.mode === 'choose') {
     return { steps: readSteps(task), finish: 'Odlično! Zdaj veš vse. Izberi odgovor in pritisni Preveri!' };
   }
   return {
-    steps: task.kind === 7 ? storySteps(task) : setSteps(task, now),
+    steps: task.kind === BACKWARD_PHASE ? backwardSteps(task) : task.kind === 7 ? storySteps(task) : setSteps(task, now),
     finish: 'Odlično! Kazalca sta na pravem mestu. Pritisni Preveri!',
   };
 };
@@ -227,6 +304,16 @@ export const diagnose = (task: Task, answer: Time): string => {
 
   if (task.elapsed) {
     const { start, minutes } = task.elapsed;
+    const end = addMinutes(start, minutes);
+    if (task.kind === DURATION_PHASE) {
+      const chosen = minutesMoved(start, answer);
+      return `Mine ${chosen > minutes ? 'manj' : 'več'} kot ${durationText(chosen)}. Zavrti uro do ${formatTime(end)} in preštej!`;
+    }
+    if (task.kind === BACKWARD_PHASE) {
+      if (sameFace(answer, end)) return `To je ura iz naloge. Začetek je bil ${minutesText(minutes)} prej.`;
+      if (sameFace(answer, addMinutes(end, minutes))) return 'To je čas naprej. Tokrat ga moraš šteti nazaj!';
+      return `Začni pri ${formatTime(end)} in zavrti zeleni kazalec za ${minutesText(minutes)} nazaj.`;
+    }
     if (sameFace(answer, start)) return `To je začetek. Kaj pa kaže ura, ko mine še ${minutesText(minutes)}?`;
     return `Začni pri ${formatTime(start)} in zavrti zeleni kazalec za ${minutesText(minutes)} naprej.`;
   }
@@ -277,6 +364,17 @@ export const handHint = (action: Action, time: Time): string => {
     }
     case 'advance': {
       const moved = minutesMoved(action.start, time);
+      if (action.minutes < 0) {
+        const goal = -action.minutes;
+        if (moved > 0) return 'Tokrat štejemo nazaj! Vrti kazalec v drugo smer.';
+        return -moved < goal
+          ? `To je ${minutesText(-moved)} nazaj. Vrti še malo nazaj, do ${goal}.`
+          : `To je že ${minutesText(-moved)} nazaj. Zavrti malo naprej, do ${goal}.`;
+      }
+      if (moved >= 0 && action.untilTime) {
+        const goal = formatTime(addMinutes(action.start, action.minutes));
+        return `Zdaj je ${formatTime(addMinutes(action.start, moved))}. ${moved < action.minutes ? 'Vrti še malo naprej' : 'Zavrti malo nazaj'}, do ${goal}.`;
+      }
       if (moved < 0) return 'Čas teče naprej! Vrti kazalec v drugo smer.';
       return moved < action.minutes
         ? `Minilo je ${minutesText(moved)}. Vrti še malo naprej, do ${action.minutes}.`
@@ -411,6 +509,40 @@ const LESSONS: Partial<Record<Phase, () => Guide>> = {
       },
     ],
     finish: 'Film se konča ob 4:45. Začetek, potem naprej. Gremo!',
+  }),
+  [DURATION_PHASE]: () => ({
+    steps: [
+      {
+        say: 'Koliko časa mine od 4:00 do 4:20? Zavrti zeleni kazalec naprej do 4:20, jaz pa štejem!',
+        time: at(4, 0), action: { type: 'advance', start: at(4, 0), minutes: 20, untilTime: true }, focus: 'minute', arc: true,
+      },
+      look('Minilo je 20 minut. Pobarvani del ure kaže, koliko časa je minilo.', at(4, 20), { arc: true }),
+      {
+        say: 'Zdaj pa od 4:50 do 5:10. Najprej zavrti do polne ure, do 5:00!',
+        time: at(4, 50), action: { type: 'advance', start: at(4, 50), minutes: 10, untilTime: true }, focus: 'minute', arc: true,
+      },
+      {
+        say: 'To je 10 minut. Zdaj pa še od 5:00 do 5:10!',
+        time: at(5, 0), action: { type: 'advance', start: at(5, 0), minutes: 10, untilTime: true }, focus: 'minute', arc: true,
+      },
+      {
+        say: '10 minut in še 10 minut. Koliko je to skupaj?',
+        hint: 'Seštej minute: 10 + 10.',
+        action: { type: 'choose', options: ['10 minut', '20 minut', '60 minut'], answer: '20 minut' },
+      },
+    ],
+    finish: 'Bravo! Tudi pri nalogi lahko vrtiš zeleni kazalec in šteješ.',
+  }),
+  [BACKWARD_PHASE]: () => ({
+    steps: [
+      look('Avtobus pelje ob 8:00, do postaje pa potrebuješ 15 minut. Od doma moraš torej prej!', at(8, 0)),
+      {
+        say: 'Zavrti zeleni kazalec nazaj, dokler ne odšteješ 15 minut!',
+        time: at(8, 0), action: { type: 'advance', start: at(8, 0), minutes: -15 }, focus: 'minute', arc: true,
+      },
+      look('Ura je 7:45. Takrat moraš od doma, da avtobus ujameš.', at(7, 45)),
+    ],
+    finish: 'Zdaj znaš šteti čas nazaj. Gremo!',
   }),
   [MIXED_PHASE]: () => ({
     steps: [look('Tukaj so pomešane vse naloge. Dobro preberi vsako, in če se zatakne, me pokliči!', at(10, 10))],

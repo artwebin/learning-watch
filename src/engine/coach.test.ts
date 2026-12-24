@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sameFace, type Time } from './clockMath';
 import { diagnose, handHint, handsDone, helpGuide, lessonGuide, type Guide } from './coach';
-import { createTask, EXACT_PHASE, isCorrect, PHASES, SPEEDRUN_PHASE, SPOKEN_PHASE, type Phase, type Task } from './gameEngine';
+import { BACKWARD_PHASE, createTask, DURATION_PHASE, EXACT_PHASE, isCorrect, PHASES, SPEEDRUN_PHASE, SPOKEN_PHASE, type Phase, type Task } from './gameEngine';
 
 /** Does exactly what each step asks and returns where the clock ends up. */
 const follow = ({ steps }: Guide, now: Time): Time => {
@@ -57,6 +57,12 @@ describe('help', () => {
       const guide = helpGuide(task, task.mode === 'set' ? now : task.target);
       expect(guide.steps.length).toBeGreaterThan(0);
       const end = follow(guide, task.mode === 'set' ? now : task.target);
+      if (phase === DURATION_PHASE) {
+        const chosen = guide.steps.at(-1)!.action;
+        if (chosen.type === 'choose') {
+          expect(task.options.find(o => o.label === chosen.answer)?.time).toEqual(task.target);
+        }
+      }
       if (task.mode === 'set') expect(isCorrect(task, end)).toBe(true);
       else expect(sameFace(end, task.target)).toBe(true);
     }
@@ -88,6 +94,9 @@ describe('diagnose', () => {
     ['wrong hour', taskFor(4, 'set', { hour: 4, minute: 10 }), { hour: 9, minute: 10 }, /Zeleni kazalec je odličen/],
     ['wrong minutes', taskFor(6, 'choose', { hour: 16, minute: 10 }), { hour: 16, minute: 15 }, /preštej minute/],
     ['start instead of end', taskFor(7, 'set', { hour: 10, minute: 0 }, { elapsed: { start: { hour: 9, minute: 15 }, minutes: 45 } }), { hour: 9, minute: 15 }, /začetek.*45 minut/],
+    ['too long', taskFor(DURATION_PHASE, 'choose', { hour: 15, minute: 10 }, { elapsed: { start: { hour: 14, minute: 40 }, minutes: 30 } }), { hour: 15, minute: 50 }, /manj kot 1 ura in 10 minut.*do 15:10/],
+    ['too short', taskFor(DURATION_PHASE, 'choose', { hour: 15, minute: 10 }, { elapsed: { start: { hour: 14, minute: 40 }, minutes: 30 } }), { hour: 15, minute: 0 }, /več kot 20 minut/],
+    ['forward instead of back', taskFor(BACKWARD_PHASE, 'set', { hour: 12, minute: 40 }, { elapsed: { start: { hour: 12, minute: 40 }, minutes: 30 } }), { hour: 1, minute: 40 }, /nazaj!/],
   ])('recognises %s', (_, task, answer, expected) => {
     expect(diagnose(task, answer)).toMatch(expected);
   });
@@ -99,6 +108,12 @@ describe('hints', () => {
     expect(handHint(action, { hour: 11, minute: 30 })).toMatch(/drugo smer/);
     expect(handHint(action, { hour: 12, minute: 0 })).toMatch(/15 minut.*naprej/);
     expect(handHint(action, { hour: 12, minute: 30 })).toMatch(/45 minut.*nazaj/);
+    const back = { type: 'advance', start: { hour: 13, minute: 10 }, minutes: -30 } as const;
+    expect(handHint(back, { hour: 1, minute: 20 })).toMatch(/drugo smer/);
+    expect(handHint(back, { hour: 12, minute: 50 })).toMatch(/20 minut nazaj.*še malo nazaj/);
+    expect(handHint(back, { hour: 12, minute: 30 })).toMatch(/40 minut nazaj.*naprej/);
+    const until = { type: 'advance', start: { hour: 12, minute: 40 }, minutes: 20, untilTime: true } as const;
+    expect(handHint(until, { hour: 12, minute: 50 })).toBe('Zdaj je 12:50. Vrti še malo naprej, do 13:00.');
     expect(handHint({ type: 'minute', minute: 20 }, { hour: 1, minute: 22 })).toBe('Zdaj kaže 22 minut. Zapelji ga še malo nazaj, do 20.');
   });
 });

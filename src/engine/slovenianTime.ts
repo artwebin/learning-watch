@@ -39,6 +39,15 @@ export const minutesText = (n: number): string => {
   return `${n} ${end === 1 ? 'minuto' : end === 2 ? 'minuti' : end === 3 || end === 4 ? 'minute' : 'minut'}`;
 };
 
+/** How long something takes: "45 minut", "1 ura in 30 minut", "2 uri". */
+export const durationText = (minutes: number): string => {
+  const hours = Math.floor(minutes / 60);
+  const end = hours % 100;
+  const hoursText = `${hours} ${end === 1 ? 'ura' : end === 2 ? 'uri' : end === 3 || end === 4 ? 'ure' : 'ur'}`;
+  if (hours === 0) return minutesText(minutes);
+  return minutes % 60 === 0 ? hoursText : `${hoursText} in ${minutesText(minutes % 60)}`;
+};
+
 /** How the time is said in everyday Slovenian: 3:15 is "četrt na štiri". */
 export const spokenTime = ({ hour, minute }: Time): string => {
   const now = hour % 12 || 12;
@@ -69,7 +78,7 @@ const minuteDigits = (minute: number) => {
 /** Rewrites written times and signs so that a voice reads them properly. */
 export const toSpeech = (text: string): string =>
   text
-    .replace(/\b(ob )?(\d{1,2}):(\d{2})/gi, (_, at: string | undefined, h: string, m: string) =>
+    .replace(/\b((?:ob|od|do) )?(\d{1,2}):(\d{2})/gi, (_, at: string | undefined, h: string, m: string) =>
       `${at ? `${at}${hourIh(Number(h))}` : hourNominative(Number(h))}${minuteDigits(Number(m))}`)
     .replace(/ = /g, ' je ')
     .replace(/ \+ /g, ' plus ')

@@ -32,11 +32,12 @@ interface Props {
   onPlay: (phase: Phase) => void;
   onLesson: (phase: Phase) => void;
   onOutfitChange: (outfit: Outfit) => void;
+  onPlayground: () => void;
   onSwitchPlayer: () => void;
   onSay: (text: string) => void;
 }
 
-export const WorldMap = ({ profile, arrivingFrom, onPlay, onLesson, onOutfitChange, onSwitchPlayer, onSay }: Props) => {
+export const WorldMap = ({ profile, arrivingFrom, onPlay, onLesson, onOutfitChange, onPlayground, onSwitchPlayer, onSay }: Props) => {
   const { progress } = profile;
   const [selected, setSelected] = useState<Phase>(arrivingFrom ?? progress.currentPhase);
   const [dressing, setDressing] = useState(false);
@@ -68,6 +69,7 @@ export const WorldMap = ({ profile, arrivingFrom, onPlay, onLesson, onOutfitChan
           <span>{progress.score}</span>
         </div>
         <button type="button" className="badge map-dress" onClick={() => setDressing(true)}>👒 Obleci Tiko</button>
+        <button type="button" className="badge map-dress" onClick={onPlayground}>🎡 Igrišče</button>
         <button type="button" className="menu-btn menu-switch" onClick={onSwitchPlayer} title="Zamenjaj igralca" aria-label="Zamenjaj igralca">
           <SwitchPlayerIcon size={22} />
         </button>

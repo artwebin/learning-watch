@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { PHASE_NAMES } from '../content';
-import { formatTime, isUnlocked, MIXED_PHASE, PHASES, SPEEDRUN_PHASE, stageNumber, WINS_TO_UNLOCK } from '../engine/gameEngine';
+import { formatTime, isUnlocked, MIXED_PHASE, PHASES, SPEEDRUN_PHASE, stageNumber, STORY_PHASES, WINS_TO_UNLOCK } from '../engine/gameEngine';
 import { isPhaseFinished } from '../engine/progress';
 import { lastWeek, skillReport, weakSkills, type Rating } from '../engine/report';
 import { spokenTime } from '../engine/slovenianTime';
@@ -57,7 +57,9 @@ const Report = ({ profile }: { profile: Profile }) => {
           <ul className="review-list">
             {[...progress.review].reverse().slice(0, 8).map(item => (
               <li key={`${item.kind}-${item.hour}-${item.minute}`}>
-                <strong>{formatTime(item)}</strong> {spokenTime(item)}
+                {STORY_PHASES.includes(item.kind)
+                  ? PHASE_NAMES[item.kind]
+                  : <><strong>{formatTime(item)}</strong> {spokenTime(item)}</>}
               </li>
             ))}
           </ul>

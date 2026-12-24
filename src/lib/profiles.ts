@@ -2,7 +2,7 @@ import type { Time } from '../engine/clockMath';
 import { isUnlocked, isValidReview, PHASES, type Phase, type ReviewItem } from '../engine/gameEngine';
 import { DAY_EVENTS, isTimeOfDay, type Routine } from '../engine/routine';
 import { GEAR, type Outfit } from '../engine/outfit';
-import { latestDays, MAX_RECENT, MAX_REVIEW, newProgress, type Progress } from '../engine/progress';
+import { GAME_KEYS, latestDays, MAX_RECENT, MAX_REVIEW, newProgress, type Progress } from '../engine/progress';
 
 /** Player profiles, kept only in this browser's localStorage. */
 export interface Profile {
@@ -65,6 +65,14 @@ const parseDays = (raw: unknown): Record<string, number> =>
       .map(([day, count]) => [day, toCount(count)]),
   ));
 
+/** Zero is a real result: a perfect guess in the game with seconds. */
+const parseGames = (raw: unknown): Progress['games'] =>
+  Object.fromEntries(
+    GAME_KEYS
+      .map(key => [key, isRecord(raw) ? raw[key] : null] as const)
+      .filter(([, result]) => typeof result === 'number' && Number.isFinite(result) && result >= 0),
+  );
+
 const parseRoutine = (raw: unknown): Routine => {
   if (!isRecord(raw)) return {};
   const routine: Routine = {};
@@ -100,6 +108,7 @@ const parseProgress = (raw: unknown): Progress => {
     days: parseDays(raw.days),
     bestStreak: toCount(raw.bestStreak),
     lessons: Array.isArray(raw.lessons) ? PHASES.filter(p => (raw.lessons as unknown[]).includes(p)) : [],
+    games: parseGames(raw.games),
   };
 };
 

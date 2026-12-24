@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { numberWord, spokenTime, toSpeech } from './slovenianTime';
+import { durationText, numberWord, spokenTime, toSpeech } from './slovenianTime';
 
 it.each([
   [3, 0, 'tri'],
@@ -46,4 +46,11 @@ it('makes written text ready for reading aloud', () => {
   expect(toSpeech('»Pol štirih« je 3:30! 🕒')).toBe('Pol štirih je tri trideset!');
   expect(toSpeech('5 = 2 + 3')).toBe('5 je 2 plus 3');
   expect(toSpeech('16 − 12 = 4')).toBe('16 minus 12 je 4');
+  expect(toSpeech('Koliko časa mine od 14:40 do 15:00?')).toBe('Koliko časa mine od štirinajstih štirideset do petnajstih?');
+});
+
+it('tells how long something takes', () => {
+  expect([5, 45, 60, 75, 120, 200].map(durationText)).toEqual([
+    '5 minut', '45 minut', '1 ura', '1 ura in 15 minut', '2 uri', '3 ure in 20 minut',
+  ]);
 });

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { sameFace } from './clockMath';
+import { addMinutes, sameFace } from './clockMath';
 import {
-  createTask, EXACT_PHASE, formatDigital, formatTime, generateDigitalOptions, generateSpokenOptions,
+  BACKWARD_PHASE, createTask, DURATION_PHASE, EXACT_PHASE, formatDigital, formatTime, generateDigitalOptions, generateSpokenOptions,
   generateTimeForPhase, isCorrect, isUnlocked, isValidReview, MIXED_PHASE, PHASES, SPEEDRUN_PHASE, SPOKEN_PHASE,
   stageNumber, type Phase,
 } from './gameEngine';
 import { applyWin, clearMistake, isPhaseFinished, MAX_REVIEW, newProgress, recordMistake } from './progress';
-import { spokenTime } from './slovenianTime';
+import { durationText, spokenTime } from './slovenianTime';
 
 const RUNS = 3000;
 
@@ -83,6 +83,8 @@ describe('progress', () => {
     expect(isUnlocked(EXACT_PHASE, 9)).toBe(true);
     expect(isPhaseFinished({ ...newProgress(), maxUnlockedPhase: 9 }, SPOKEN_PHASE)).toBe(false);
     expect(stageNumber(5)).toBe(7);
+    expect(isUnlocked(BACKWARD_PHASE, 7)).toBe(false);
+    expect(isUnlocked(BACKWARD_PHASE, MIXED_PHASE)).toBe(true);
   });
 
   it('needs ten on phase 5', () => {
@@ -168,6 +170,44 @@ describe('new exercises', () => {
       const [, h, m] = story.match(/(\d+):(\d+)/)!;
       const duration = Number(story.match(/(\d+) minut/)![1]);
       expect(Number(h) * 60 + Number(m) + duration).toBe(target.hour * 60 + target.minute);
+    }
+  });
+});
+
+describe('how long and how early', () => {
+  const samples = (phase: Phase) => Array.from({ length: RUNS }, () => createTask(phase));
+  const times = (story: string) =>
+    [...story.matchAll(/(\d+):(\d+)/g)].map(([, h, m]) => Number(h) * 60 + Number(m));
+
+  it('asks for the time between the two times in the story', () => {
+    for (const { story, options, target, start, elapsed } of samples(DURATION_PHASE)) {
+      const [from, to] = times(story);
+      expect(to - from).toBe(elapsed!.minutes);
+      expect(sameFace(start, elapsed!.start)).toBe(true);
+      expect(options).toHaveLength(4);
+      expect(new Set(options.map(o => o.label)).size).toBe(4);
+      const right = options.filter(o => o.time.hour === target.hour && o.time.minute === target.minute);
+      expect(right.map(o => o.label)).toEqual([durationText(to - from)]);
+    }
+  });
+
+  it('does not give the answer away by its place among the durations', () => {
+    const places = [0, 0, 0, 0];
+    for (const { options, elapsed } of samples(DURATION_PHASE)) {
+      const { start, minutes } = elapsed!;
+      const longer = options.filter(o => o.time.hour * 60 + o.time.minute > start.hour * 60 + start.minute + minutes);
+      places[longer.length]++;
+    }
+    for (const count of places) expect(count).toBeLessThan(RUNS * 0.55);
+  });
+
+  it('counts back from the time in the story', () => {
+    for (const { story, target, mode, elapsed } of samples(BACKWARD_PHASE)) {
+      expect(mode).toBe('set');
+      const [end] = times(story);
+      const minutes = Number(story.match(/(\d+) minut/)![1]);
+      expect(target.hour * 60 + target.minute).toBe(end - minutes);
+      expect(formatTime(addMinutes(elapsed!.start, minutes))).toBe(formatTime(addMinutes({ hour: 0, minute: 0 }, end)));
     }
   });
 });

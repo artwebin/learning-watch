@@ -17,7 +17,12 @@ export interface Progress {
   bestStreak: number;
   /** Phases whose lesson was finished or skipped. */
   lessons: Phase[];
+  /** Best results in the playground. Lower is better in every game. */
+  games: Partial<Record<GameKey, number>>;
 }
+
+export const GAME_KEYS = ['memory-digits', 'memory-words', 'sense-10', 'sense-30', 'sense-60'] as const;
+export type GameKey = (typeof GAME_KEYS)[number];
 
 export const MAX_REVIEW = 20;
 export const MAX_RECENT = 10;
@@ -36,6 +41,7 @@ export const newProgress = (): Progress => ({
   days: {},
   bestStreak: 0,
   lessons: [],
+  games: {},
 });
 
 /** Adds one correct answer; on the highest phase it may unlock and enter the next one. */
@@ -67,6 +73,12 @@ export const needsLesson = (progress: Progress, phase: Phase): boolean =>
 
 export const markLesson = (progress: Progress, phase: Phase): Progress =>
   progress.lessons.includes(phase) ? progress : { ...progress, lessons: [...progress.lessons, phase] };
+
+export const isGameRecord = (progress: Progress, key: GameKey, result: number): boolean =>
+  result < (progress.games[key] ?? Infinity);
+
+export const recordGame = (progress: Progress, key: GameKey, result: number): Progress =>
+  isGameRecord(progress, key, result) ? { ...progress, games: { ...progress.games, [key]: result } } : progress;
 
 const withoutTask = (review: ReviewItem[], task: Task) =>
   review.filter(item => item.kind !== task.kind || !sameFace(item, task.target));

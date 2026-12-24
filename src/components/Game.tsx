@@ -1,19 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { daysCounted, PHASE_NAMES, PHASE_TITLES, taskQuestion } from '../content';
 import { audio } from '../engine/audioEngine';
-import { minutesMoved, type Time } from '../engine/clockMath';
+import { faceTime, minutesMoved, type Time } from '../engine/clockMath';
 import { diagnose, helpGuide, lessonGuide } from '../engine/coach';
 import {
-  createTask, EXACT_PHASE, formatTime, isCorrect, isUnlocked, MIXED_PHASE, PHASES, SPEEDRUN_PHASE, SPOKEN_PHASE,
-  stageNumber, WINS_TO_UNLOCK, type Phase,
+  createTask, DURATION_PHASE, EXACT_PHASE, formatTime, isCorrect, isUnlocked, MIXED_PHASE, PHASES, SPEEDRUN_PHASE, SPOKEN_PHASE,
+  spokenAnswer, stageNumber, WINS_TO_UNLOCK, type Phase,
 } from '../engine/gameEngine';
 import type { Outfit } from '../engine/outfit';
 import {
   applyWin, clearMistake, countCorrect, currentStreak, DAILY_GOAL, dayKey, markLesson, needsLesson,
-  recordFirstAnswer, recordMistake, type Progress,
+  recordFirstAnswer, recordGame, recordMistake, type Progress,
 } from '../engine/progress';
 import { newReward, type Reward } from '../engine/rewards';
-import { spokenTime } from '../engine/slovenianTime';
 import { useGuide } from '../hooks/useGuide';
 import { useSpeedrun } from '../hooks/useSpeedrun';
 import type { Profile } from '../lib/profiles';
@@ -22,10 +21,11 @@ import { Clock } from './Clock';
 import { LegendPanel, RewardModal, RewardsPanel, SpeedrunEndModal, SpeedrunStartModal, VoiceHelpPanel } from './GameModals';
 import { GuidePanel, TikaSays } from './GuidePanel';
 import { Tika } from './Tika';
+import { Playground } from './play/Playground';
 import { BigButton, SwitchPlayerIcon } from './ui';
 import { WorldMap } from './WorldMap';
 
-type OpenModal = 'map' | 'reward' | 'badges' | 'legend' | 'voiceHelp' | null;
+type OpenModal = 'map' | 'playground' | 'reward' | 'badges' | 'legend' | 'voiceHelp' | null;
 
 /** Phases where counting minutes is the point, so the ring starts switched on. */
 const RING_PHASES: readonly Phase[] = [3, 4, EXACT_PHASE];
@@ -47,6 +47,8 @@ interface Tip {
 
 interface Props {
   profile: Profile;
+  /** The other children on this device. */
+  rivals: Profile[];
   updateProgress: (update: (progress: Progress) => Progress) => void;
   onReadAloudChange: (readAloud: boolean) => void;
   onOutfitChange: (outfit: Outfit) => void;
@@ -56,7 +58,7 @@ interface Props {
 }
 
 export const Game = ({
-  profile, updateProgress, onReadAloudChange, onOutfitChange, muted, onMutedChange, onSwitchPlayer,
+  profile, rivals, updateProgress, onReadAloudChange, onOutfitChange, muted, onMutedChange, onSwitchPlayer,
 }: Props) => {
   const { progress } = profile;
   const { currentPhase: phase, maxUnlockedPhase } = progress;
@@ -78,9 +80,13 @@ export const Game = ({
   const showRing = ringChoice[phase] ?? RING_PHASES.includes(phase);
   const showHourRing = hourRingChoice[phase] ?? HOUR_RING_PHASES.includes(phase);
 
+  const isDuration = task.kind === DURATION_PHASE;
+  /** For a duration the child turns the clock only to count; the answer is still one of the options. */
+  const canTurn = task.mode === 'set' || isDuration;
+
   const guide = useGuide((kind, time, message) => {
     if (kind === 'lesson') updateProgress(p => markLesson(p, phase));
-    else if (task.mode === 'set') setHandTime(time);
+    else if (canTurn) setHandTime(time);
     setTip({ text: message, offer: kind === 'lesson', withTask: kind === 'lesson' });
   });
   const { run, step } = guide;
@@ -96,7 +102,7 @@ export const Game = ({
 
   const canSpeak = useCanSpeak();
   const readAloud = profile.readAloud && canSpeak && !muted;
-  const spokenAnswer = spokenTime(task.target);
+  const answerText = spokenAnswer(task);
 
   const textToRead = (): string => {
     switch (modal) {
@@ -113,7 +119,7 @@ export const Game = ({
     if (isSpeedrun && speedrun.status !== 'playing') return '';
     if (run) return guide.text;
     if (feedback === 'fail') return '';
-    if (feedback === 'success') return isSpeedrun ? '' : spokenAnswer;
+    if (feedback === 'success') return isSpeedrun ? '' : answerText;
     if (tip) return tip.withTask ? `${tip.text} ${taskQuestion(task)}` : tip.text;
     return taskQuestion(task);
   };
@@ -176,12 +182,12 @@ export const Game = ({
     setHelped(true);
     setTip(null);
     setChoice(null);
-    guide.start('help', helpGuide(task, handTime), task.mode === 'set' ? handTime : task.target);
+    guide.start('help', helpGuide(task, handTime), canTurn ? handTime : task.target);
   };
 
   const exitGuide = () => {
     if (run?.kind === 'lesson') updateProgress(p => markLesson(p, phase));
-    else if (run && task.mode === 'set') setHandTime(run.time);
+    else if (run && canTurn) setHandTime(run.time);
     guide.stop();
   };
 
@@ -211,6 +217,7 @@ export const Game = ({
 
     if (isCorrect(task, answer)) {
       setFeedback('success');
+      if (isDuration) setHandTime(faceTime(task.target)); // paints the time that has passed
       audio.playSuccess();
 
       if (isSpeedrun) {
@@ -279,18 +286,19 @@ export const Game = ({
     minuteRing: step.minuteRing || showRing,
     hourRing: step.hourRing || showHourRing,
     focus: step.focus,
-    arc: step.arc && moved >= 0
-      ? { from: action.type === 'advance' ? action.start.minute : 0, fullCircle: moved === 60 }
-      : undefined,
+    arc: !step.arc ? undefined
+      : action.type !== 'advance' ? { from: 0, minutes: run.time.minute }
+      : action.minutes < 0 ? { from: run.time.minute, minutes: -moved }
+      : { from: action.start.minute, minutes: moved },
     glow: guide.revealed && action.type === 'pick' ? action.number : undefined,
     ghost: !guide.revealed ? undefined
       : action.type === 'hour' ? { hand: 'hour' as const, time: action.time }
       : action.type === 'minute' ? { hand: 'minute' as const, time: { hour: 12, minute: action.minute } }
-      : action.type === 'advance' ? { hand: 'minute' as const, time: { hour: 12, minute: (action.start.minute + action.minutes) % 60 } }
+      : action.type === 'advance' ? { hand: 'minute' as const, time: { hour: 12, minute: (action.start.minute + action.minutes + 60) % 60 } }
       : undefined,
   };
   const counter = action?.type === 'minute' ? `${run?.time.minute} min`
-    : action?.type === 'advance' ? `${moved > 0 ? '+' : ''}${moved} min` : null;
+    : action?.type === 'advance' ? `${moved > 0 ? '+' : ''}${moved} min`.replace('-', '−') : null;
   const winsNeeded = WINS_TO_UNLOCK[phase];
   const showUnlockProgress = phase === maxUnlockedPhase;
   const today = dayKey(new Date());
@@ -332,8 +340,10 @@ export const Game = ({
         <div className={`clock-wrapper ${feedback === 'success' ? 'animate-pop' : feedback === 'fail' ? 'animate-shake' : ''}`}>
           {guideClock ? <Clock {...guideClock} /> : (
             <Clock
-              time={task.mode === 'choose' ? task.target : handTime}
-              onChange={task.mode === 'set' && !isBusy ? setHandTime : undefined}
+              time={canTurn ? handTime : task.target}
+              onChange={canTurn && !isBusy ? setHandTime : undefined}
+              movable={isDuration ? 'minute' : undefined}
+              arc={isDuration ? { from: task.start.minute, minutes: minutesMoved(task.start, handTime) } : undefined}
               snapMinutes={task.kind === EXACT_PHASE ? 1 : 5}
               minuteRing={showRing}
               hourRing={showHourRing}
@@ -342,7 +352,7 @@ export const Game = ({
           {counter && <span className="feedback-words minute-count">{counter}</span>}
           {feedback === 'success' && !isSpeedrun ? (
             // The clock stays visible, so the child connects the words with the hands
-            <span className="feedback-words">✅ {spokenAnswer}</span>
+            <span className="feedback-words">✅ {answerText}</span>
           ) : isBusy && (
             <div className="feedback-overlay">
               <span className={`feedback-emoji ${feedback === 'success' ? 'bounce' : 'fade-out'}`}>
@@ -394,13 +404,13 @@ export const Game = ({
                 {task.isReview ? '🔁 Ponovimo to nalogo!' : task.scene ? `${task.scene.emoji} ${task.scene.text}` : phase === MIXED_PHASE ? `Mešano: ${PHASE_TITLES[task.kind]}` : PHASE_TITLES[phase]}
               </div>
 
-              <h1 className={`task-title ${task.kind === 7 ? 'task-story' : ''}`}>
-                {task.kind === 7 || task.mode === 'choose' ? taskQuestion(task) : (
+              <h1 className={`task-title ${task.story ? 'task-story' : ''}`}>
+                {task.story || task.mode === 'choose' ? taskQuestion(task) : (
                   <>
                     Nastavi uro na:
                     <span className={task.scene?.part ? 'with-part' : ''}>
                       {task.kind === SPOKEN_PHASE
-                        ? <span className="task-time task-words">{spokenAnswer}</span>
+                        ? <span className="task-time task-words">{answerText}</span>
                         : <span className="task-time">{formatTime(task.target)}</span>}
                       {task.scene?.part && <span className="task-part"> {task.scene.part}</span>}
                     </span>
@@ -429,7 +439,7 @@ export const Game = ({
           )}
 
           {!run && task.mode === 'choose' && (
-            <div className={`options-grid ${task.kind === SPOKEN_PHASE ? 'options-words' : ''}`}>
+            <div className={`options-grid ${task.kind === SPOKEN_PHASE || isDuration ? 'options-words' : ''}`}>
               {task.options.map(({ time, label }) => {
                 const isSelected = choice === time;
                 return (
@@ -496,7 +506,7 @@ export const Game = ({
         )}
       </div>
 
-      {isSpeedrun && modal !== 'map' && speedrun.status === 'idle' && (
+      {isSpeedrun && modal !== 'map' && modal !== 'playground' && speedrun.status === 'idle' && (
         <SpeedrunStartModal
           highscore={progress.speedrunHighscore}
           onStart={startSpeedrun}
@@ -522,8 +532,18 @@ export const Game = ({
           onPlay={next => enter(next)}
           onLesson={next => enter(next, true)}
           onOutfitChange={onOutfitChange}
+          onPlayground={() => setModal('playground')}
           onSwitchPlayer={onSwitchPlayer}
           onSay={text => readAloud && speak(text)}
+        />
+      )}
+      {modal === 'playground' && (
+        <Playground
+          profile={profile}
+          rivals={rivals}
+          onSay={text => readAloud && speak(text)}
+          onResult={(key, result) => updateProgress(p => recordGame(p, key, result))}
+          onClose={openMap}
         />
       )}
       {modal === 'badges' && <RewardsPanel profile={profile} onClose={() => setModal(null)} />}
