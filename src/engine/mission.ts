@@ -1,4 +1,4 @@
-import { isGameOpen } from './arcade';
+import { isGameOpen, isStarGame } from './arcade';
 import { MISSION_IDS, type MissionDay, type MissionId, type Progress } from './progress';
 
 /** A short task that is different every day, so there is always a reason to come back. */
@@ -13,6 +13,8 @@ export const MISSION_STARS = 3;
 export const MISSIONS: Record<MissionId, Mission> = {
   balloons: { text: 'Poči 6 pravih balonov v prvem poskusu!', goal: 6 },
   workshop: { text: 'V delavnici popravi 4 ure v prvem poskusu!', goal: 4 },
+  railway: { text: 'Na železnici odpelji 4 vlake v prvem poskusu!', goal: 4 },
+  bakery: { text: 'V pekarni speci 4 dobrote v prvem poskusu!', goal: 4 },
   memory: { text: 'V Spominu najdi vse pare!', goal: 1 },
   day: { text: 'Razvrsti dan brez napake!', goal: 1 },
   tasks: { text: 'Na zemljevidu reši 5 nalog v prvem poskusu!', goal: 5 },
@@ -21,7 +23,7 @@ export const MISSIONS: Record<MissionId, Mission> = {
 const dayNumber = (day: string): number => Date.parse(`${day}T00:00:00Z`) / 86_400_000;
 
 const isOpen = (id: MissionId, progress: Progress) =>
-  (id !== 'balloons' && id !== 'workshop') || isGameOpen(id, progress);
+  !isStarGame(id) || isGameOpen(id, progress);
 
 /** Today's task: the one already begun, or the next in turn among those the child can do. */
 export const missionOn = (progress: Progress, today: string): MissionDay => {

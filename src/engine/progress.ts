@@ -29,7 +29,7 @@ export interface Progress {
   mission: MissionDay;
 }
 
-export const MISSION_IDS = ['balloons', 'workshop', 'memory', 'day', 'tasks'] as const;
+export const MISSION_IDS = ['balloons', 'workshop', 'memory', 'railway', 'day', 'bakery', 'tasks'] as const;
 export type MissionId = (typeof MISSION_IDS)[number];
 
 export interface MissionDay {

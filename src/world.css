@@ -483,13 +483,15 @@
 .play-header .stat { margin-left: auto; height: 2.9rem; }
 .play-back { flex-shrink: 0; white-space: nowrap; }
 .play-balloons > .play-body,
-.play-workshop > .play-body { max-width: 1240px; padding-top: 0.75rem; }
+.play-workshop > .play-body,
+.play-railway > .play-body,
+.play-bakery > .play-body { max-width: 1240px; padding-top: 0.75rem; }
 
 .game-card { position: relative; }
 .game-card:disabled { background: #F1F5F9; cursor: default; transform: none; }
 .game-card:disabled .game-art { filter: grayscale(0.8); opacity: 0.55; }
 .game-card > .card-mark { position: absolute; top: 1rem; right: 1rem; width: 2.8rem; height: 2.8rem; padding: 0.35rem; border-radius: 50%; background: white; box-shadow: 0 3px 0 rgba(30,27,75,0.15); }
-@media (min-width: 901px) and (min-height: 601px) { .playground .game-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 901px) and (min-height: 601px) { .playground .game-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; } .playground .game-card strong { font-size: 1.3rem; } }
 
 .mission { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; flex-shrink: 0; gap: 1.1rem; padding: 0.6rem 1.4rem 0.6rem 1rem; border-radius: 1.75rem; background: linear-gradient(#5B53F0, #4338CA); box-shadow: 0 6px 0 #312E81; color: white; }
 .mission > .tika { height: 5.6rem; }
@@ -602,7 +604,7 @@
   .arcade-task h2 strong, .arcade-task h2 strong.in-words { font-size: 1.4rem; }
   .arcade-task p { min-height: 0; }
   .balloon-lane { width: min(23cqw, 54cqh); }
-  .play-workshop > .play-body { padding: 0.4rem 0.75rem; }
+  .play-workshop > .play-body, .play-railway > .play-body, .play-bakery > .play-body { padding: 0.4rem 0.75rem; }
   .workshop { grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: 0.8rem; }
   .workshop-bench .btn-content { padding: 0.8rem 0.3rem; font-size: 1.05rem; letter-spacing: 0; }
   .hand-box p { font-size: 1rem; }
@@ -622,7 +624,7 @@
 
 /* Small upright phones: the clock and the button come first */
 @media (max-height: 700px) and (orientation: portrait) {
-  .play-workshop > .play-body { padding: 0.4rem 0.75rem 0.6rem; }
+  .play-workshop > .play-body, .play-railway > .play-body, .play-bakery > .play-body { padding: 0.4rem 0.75rem 0.6rem; }
   .workshop { gap: 0.4rem; }
   .guest { grid-template-columns: 4rem minmax(0, 1fr); }
   .repair-clock { width: min(88%, 37vh); }
@@ -636,6 +638,87 @@
   .hand-box p { font-size: 1rem; }
   .hand-box svg { width: 5.5rem; }
   .workshop:has(.hand-box) .repair-clock { width: min(88%, 32vh); }
+}
+
+@media (min-width: 601px) and (orientation: portrait) { .hub-main .game-cards { max-height: none; } }
+
+/* --- Railway and bakery --- */
+.set-clock { position: relative; width: min(100%, 54vh); aspect-ratio: 1; padding: 3.5%; border-radius: 50%; }
+.set-clock .clock { width: 100%; height: 100%; }
+.station-clock { background: #4338CA; box-shadow: 0 8px 0 #312E81; }
+.kitchen-clock { background: #FF8FA3; box-shadow: 0 8px 0 #E0647C; }
+
+.timetable { width: 100%; border-collapse: separate; border-spacing: 0 0.35rem; padding: 0.3rem 0.7rem 0.4rem; border-radius: 1.4rem; background: #312E81; box-shadow: 0 6px 0 #1E1B4B; color: white; font: 700 1.4rem/1.2 'Baloo 2', sans-serif; }
+.timetable caption { width: max-content; margin: 0 auto -0.2rem; padding: 0.1rem 1.4rem 0; border-radius: 1rem 1rem 0 0; background: #312E81; color: #FFD75E; font-size: 1.15rem; }
+.timetable th, .timetable td { padding: 0.35rem 0.8rem; background: #4540A8; text-align: left; }
+.timetable th { border-radius: 0.8rem 0 0 0.8rem; font-weight: 700; }
+.timetable td { border-radius: 0 0.8rem 0.8rem 0; color: #FFE9A8; text-align: right; }
+.timetable.in-words td { font-size: 1.2rem; }
+.timetable .own th, .timetable .own td { background: #15834A; }
+.station-sign { width: 2.2rem; height: 2.2rem; margin-right: 0.7rem; padding: 0.2rem; border-radius: 0.5rem; background: #EEF6FF; vertical-align: middle; }
+.delay { display: inline-block; margin-left: 0.6rem; padding: 0 0.6rem; border-radius: 100px; background: #FFD0D5; color: #8F1626; font-size: 1.05rem; white-space: nowrap; }
+
+.play-railway > .play-body { padding-bottom: 6.6rem; }
+.track-line { position: fixed; right: 0; bottom: 0; left: 0; height: 6.4rem; z-index: 2; pointer-events: none; overflow: hidden; background: linear-gradient(#94A3B8, #94A3B8) 0 calc(100% - 0.8rem) / 100% 0.4rem no-repeat, repeating-linear-gradient(90deg, #7A5B3B 0 0.7rem, transparent 0.7rem 2.4rem) 0 100% / 100% 0.9rem no-repeat; }
+.train { position: absolute; left: 50%; bottom: 0.9rem; width: 22rem; margin-left: -11rem; animation: train-in 0.9s ease-out; }
+.train.leaving { animation: train-out 2.2s ease-in 0.25s forwards; }
+.train > svg { display: block; width: 100%; overflow: visible; }
+.train-rider { position: absolute; left: 41.5%; top: 30%; width: 13%; height: 34%; border-radius: 0.4rem; overflow: hidden; }
+.train-rider .customer { width: 80%; max-height: none; margin: 0 auto; animation: none; }
+@keyframes train-in { from { transform: translateX(-100vw); } }
+@keyframes train-out { to { transform: translateX(calc(50vw + 24rem)); } }
+
+.oven-place { display: flex; justify-content: center; }
+.oven { display: block; width: min(100%, 24rem); max-height: 40vh; }
+.oven-smoke { animation: hop 0.8s ease-in-out infinite alternate; }
+.bakery-hint { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 3px dotted #E8CF94; color: #8F1626; }
+
+@media (orientation: portrait) {
+  .set-clock { width: min(84%, 36vh); }
+  .oven { max-height: 19vh; }
+  .workshop-guest:has(.guide-miss) .oven { max-height: 14vh; }
+  .railway .set-clock { width: min(84%, 34vh); }
+  .railway .customer { max-height: 13vh; }
+  .railway .workshop-guest { gap: 0.6rem; }
+}
+@media (max-width: 767px) {
+  .timetable { font-size: 1.1rem; border-spacing: 0 0.25rem; }
+  .timetable caption { font-size: 0.95rem; }
+  .timetable th, .timetable td { padding: 0.15rem 0.6rem; }
+  .timetable.in-words td { font-size: 1rem; }
+  .station-sign { width: 1.7rem; height: 1.7rem; }
+  .delay { font-size: 0.9rem; }
+  .railway .customer { max-height: 6.5rem; }
+  .railway .workshop-guest:has(.guide-miss) .round-stars { display: none; }
+  .bakery .tika-says .bubble { font-size: 1.05rem; }
+  .track-line { height: 4.2rem; }
+  .train { width: 14rem; margin-left: -7rem; }
+}
+/* Where there is little room, the train only comes to take the passenger */
+@media (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
+  .play-railway > .play-body { padding-bottom: 1rem; }
+  .track-line { visibility: hidden; }
+  .track-line:has(.leaving) { visibility: visible; }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .set-clock, .railway .set-clock { width: min(84%, 30vh); }
+  .railway .customer { max-height: 4.2rem; }
+  .railway .round-stars { display: none; }
+  .workshop-guest:has(.guide-miss) .oven-place { display: none; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .set-clock { flex-shrink: 0; width: auto; height: calc(100dvh - 5.4rem); }
+  .workshop-guest { gap: 0.4rem; }
+  .railway .round-stars { display: none; }
+  .railway .customer { max-height: 4.4rem; }
+  .timetable { font-size: 1rem; border-spacing: 0 0.2rem; }
+  .timetable th, .timetable td { padding: 0.05rem 0.6rem; }
+  .oven { max-height: 34vh; }
+  .workshop-guest:has(.guide-miss) .oven-place { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .train, .oven-smoke { animation: none; }
+  .train.leaving { animation: train-out 0.01s 1.6s forwards; }
 }
 
 /* Balloons that stand still, four in a row or two by two */

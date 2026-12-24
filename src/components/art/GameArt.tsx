@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Tika } from '../Tika';
+import { Oven, Train } from './journeys';
 
 const clockFace = (x: number, y: number, r: number, hour: number, minute: number) => (
   <g>
@@ -38,6 +39,20 @@ const PICTURES: Record<Exclude<GameId, 'duel'>, ReactNode> = {
       <path d="M44 152 L84 102" stroke="#8A99B5" strokeWidth="9" strokeLinecap="round" /><path d="M78 112 l-9 -7 a16 16 0 0 1 19 -21 l-6 12 l8 7 l11 -8 a16 16 0 0 1 -16 21 Z" fill="#8A99B5" />
     </>
   ),
+  railway: (
+    <>
+      <rect width="320" height="180" fill="#8FD6FF" /><path d="M0 108 Q80 70 170 100 T320 88 V180 H0 Z" fill="#B5E5B0" /><path d="M0 136 H320 V180 H0 Z" fill="#7ED08A" />
+      <path d="M160 74 V140" stroke="#312E81" strokeWidth="8" /><circle cx="160" cy="46" r="38" fill="#4338CA" />{clockFace(160, 46, 29, 45, 180)}
+      <path d="M0 162 H320 M20 156 v14 M60 156 v14 M100 156 v14 M140 156 v14 M180 156 v14 M220 156 v14 M260 156 v14 M300 156 v14" stroke="#7A5B3B" strokeWidth="6" />
+      <svg x="26" y="92" width="272" height="66" viewBox="0 0 640 150"><Train /></svg>
+    </>
+  ),
+  bakery: (
+    <>
+      <rect width="320" height="180" fill="#D9F3EC" /><path d="M0 60 H320 M0 120 H320 M40 0 V180 M100 0 V180 M160 0 V180 M220 0 V180 M280 0 V180" stroke="#C3E8DE" strokeWidth="4" /><path d="M0 150 H320 V180 H0 Z" fill="#F7C9A0" />
+      <svg x="26" y="22" width="178" height="142" viewBox="0 0 320 260"><Oven pastry="muffins" baked="golden" /></svg>{clockFace(256, 70, 40, 60, 0)}
+    </>
+  ),
   memory: (
     <>
       <rect width="320" height="180" fill="#C7D2FE" /><circle cx="50" cy="30" r="70" fill="#DDE4FF" /><circle cx="290" cy="170" r="80" fill="#B4C0FB" />
@@ -68,7 +83,7 @@ const PICTURES: Record<Exclude<GameId, 'duel'>, ReactNode> = {
   ),
 };
 
-export type GameId = 'balloons' | 'workshop' | 'memory' | 'sense' | 'day' | 'duel';
+export type GameId = 'balloons' | 'workshop' | 'railway' | 'bakery' | 'memory' | 'sense' | 'day' | 'duel';
 
 /** Picture on the card of a game. */
 export const GameArt = ({ game }: { game: GameId }) => game === 'duel' ? (

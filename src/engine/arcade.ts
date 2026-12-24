@@ -1,7 +1,7 @@
-import { addMinutes, faceTime, sameFace, type Hand, type Time } from './clockMath';
+import { addMinutes, faceTime, minutesMoved, sameFace, type Hand, type Time } from './clockMath';
 import {
-  combineOptions, DURATION_PHASE, EXACT_PHASE, formatTime, generateDigitalOptions, generateSpokenOptions,
-  generateTimeForPhase, isUnlocked, neighbourHour, pick, PHASES, shuffle, SPOKEN_PHASE, stageNumber,
+  BACKWARD_PHASE, combineOptions, DURATION_PHASE, EXACT_PHASE, formatTime, generateDigitalOptions, generateSpokenOptions,
+  generateTimeForPhase, isUnlocked, isValidReview, neighbourHour, pick, PHASES, shuffle, SPOKEN_PHASE, stageNumber,
   type Phase, type ReviewItem, type Task,
 } from './gameEngine';
 import { clearMistake, countCorrect, isPhaseFinished, recordFirstAnswer, recordMistake, type Progress } from './progress';
@@ -9,10 +9,12 @@ import { weakSkills } from './report';
 import { minutesText, spokenTime } from './slovenianTime';
 
 /** Games that give stars: one for every task solved at the first try. */
-export type StarGame = 'balloons' | 'workshop';
+export type StarGame = 'balloons' | 'workshop' | 'railway' | 'bakery';
 
 /** The stage a child has to reach, so that every game asks only what was already learned. */
-export const OPENS_AT: Record<StarGame, Phase> = { balloons: 2, workshop: 3 };
+export const OPENS_AT: Record<StarGame, Phase> = { balloons: 2, workshop: 3, railway: 6, bakery: DURATION_PHASE };
+
+export const isStarGame = (id: string): id is StarGame => id in OPENS_AT;
 
 export const isGameOpen = (game: StarGame, progress: Progress): boolean =>
   isUnlocked(OPENS_AT[game], progress.maxUnlockedPhase);
@@ -68,7 +70,12 @@ const taskFor = ({ kind, target }: Question, mode: Task['mode'], start: Time): T
 export const recordArcadeAnswer = (progress: Progress, task: Task | null, correct: boolean, today: string): Progress => {
   const next = correct ? countCorrect({ ...progress, score: progress.score + 1 }, today) : progress;
   if (!task) return next;
-  return recordFirstAnswer(correct ? clearMistake(next, task) : recordMistake(next, task), task.kind, correct);
+  return recordFirstAnswer(
+    correct ? clearMistake(next, task)
+      // The games know times that the word problems on the map never ask; those must not come back there
+      : isValidReview({ kind: task.kind, ...task.target }) ? recordMistake(next, task) : next,
+    task.kind, correct,
+  );
 };
 
 /* --- Catching balloons --- */
@@ -175,6 +182,136 @@ export const driftHint = ({ drift }: Repair): string =>
 /** The hand to show in the right place after two wrong tries. */
 export const wrongHand = ({ task }: Repair, answer: Time): Hand =>
   answer.minute !== task.target.minute ? 'minute' : 'hour';
+
+/* --- The railway --- */
+
+export const RAILWAY_ROUND = 5;
+export const STATIONS = ['Morje', 'Gozd', 'Grad', 'Mesto', 'Gora', 'Jezero', 'Vas', 'Otok'] as const;
+const DELAYS = [5, 10, 15, 20];
+/** Everything but the 24-hour format and the time in words. */
+const NOT_ON_TIMETABLE = CLOCK_KINDS.filter(p => p !== 5 && p !== SPOKEN_PHASE);
+
+export interface Departure {
+  station: string;
+  time: Time;
+  label: string;
+}
+
+export interface TrainTask {
+  /** The timetable; all its times are written the same way. */
+  board: Departure[];
+  /** Where the passenger is going. */
+  station: string;
+  /** Minutes the passenger's train is late, or zero. */
+  delay: number;
+  saved: Task | null;
+  task: Task;
+}
+
+export const createTrainTask = (progress: Progress, previous?: TrainTask): TrainTask => {
+  const isLate = isPhaseFinished(progress, DURATION_PHASE) && Math.random() < 0.3;
+  const question = ask(progress, isLate ? [...NOT_ON_TIMETABLE, SPOKEN_PHASE] : NOT_ON_TIMETABLE, previous?.task.target);
+  const delay = isLate ? pick(DELAYS) : 0;
+  // The board says when it should have left; that stays in the same afternoon
+  const planned = addMinutes(question.target, -delay);
+
+  const times = [planned];
+  while (times.length < 3) {
+    const time = generateTimeForPhase(question.kind);
+    if (![...times, question.target].some(t => sameFace(t, time))) times.push(time);
+  }
+  const stations = shuffle(STATIONS);
+  const board = times
+    .map((time, i): Departure => ({ station: stations[i], time, label: timeLabel({ kind: question.kind, target: time }) }))
+    .sort((a, b) => a.time.hour * 60 + a.time.minute - (b.time.hour * 60 + b.time.minute));
+
+  let start = { hour: pick([1, 2, 4, 5, 7, 8, 10, 11]), minute: 0 };
+  while (sameFace(start, question.target)) start = { ...start, hour: (start.hour % 12) + 1 };
+  const task = taskFor(question, 'set', start);
+  return { board, station: stations[0], delay, saved: isLate ? null : task, task };
+};
+
+export const trainRequest = ({ station, delay }: TrainTask): string =>
+  delay > 0
+    ? `Grem na postajo ${station}, moj vlak pa zamuja ${minutesText(delay)}. Kdaj odpelje?`
+    : `Grem na postajo ${station}. Nastavi uro na odhod mojega vlaka!`;
+
+/** Null when the mistake has nothing to do with the timetable, but with the hands. */
+export const trainHint = ({ board, station, delay }: TrainTask, answer: Time): string | null => {
+  const row = board.find(d => sameFace(d.time, answer));
+  if (row && row.station !== station) return `Takrat odpelje vlak na postajo ${row.station}. Poišči vrstico ${station}!`;
+  if (delay === 0) return null;
+  const planned = board.find(d => d.station === station)!;
+  return row
+    ? `To je odhod brez zamude. Prištej še ${minutesText(delay)}!`
+    : `Na tabli piše ${planned.label}. Nastavi to in zavrti zeleni kazalec za ${minutesText(delay)} naprej.`;
+};
+
+/* --- The bakery --- */
+
+export const BAKERY_ROUND = 5;
+export type Pastry = 'cookies' | 'bread' | 'cake' | 'pizza' | 'muffins';
+
+/** Whole sentences, because the words change with the gender and the number. */
+const PASTRIES: Record<Pastry, { goes: string; bakes: string; out: string; ready: string; into: string }> = {
+  cookies: { goes: 'Piškoti gredo', bakes: 'Pečejo se', out: 'Kdaj jih vzamemo ven?', ready: 'Piškoti morajo biti pečeni', into: 'Kdaj gredo v pečico?' },
+  bread: { goes: 'Kruh gre', bakes: 'Peče se', out: 'Kdaj ga vzamemo ven?', ready: 'Kruh mora biti pečen', into: 'Kdaj gre v pečico?' },
+  cake: { goes: 'Torta gre', bakes: 'Peče se', out: 'Kdaj jo vzamemo ven?', ready: 'Torta mora biti pečena', into: 'Kdaj gre v pečico?' },
+  pizza: { goes: 'Pica gre', bakes: 'Peče se', out: 'Kdaj jo vzamemo ven?', ready: 'Pica mora biti pečena', into: 'Kdaj gre v pečico?' },
+  muffins: { goes: 'Mafini gredo', bakes: 'Pečejo se', out: 'Kdaj jih vzamemo ven?', ready: 'Mafini morajo biti pečeni', into: 'Kdaj gredo v pečico?' },
+};
+const BAKING_TIMES = [10, 15, 20, 25, 30, 35, 40, 45, 60];
+
+export interface Baking {
+  pastry: Pastry;
+  minutes: number;
+  /** Counting on to the end, or back to the beginning. */
+  task: Task;
+  /** The time in the story, where the hands stand at first. */
+  known: Time;
+}
+
+const bakingKinds = (progress: Progress): Phase[] =>
+  isLearned(progress, BACKWARD_PHASE) ? [7, BACKWARD_PHASE] : [7];
+
+export const createBaking = (progress: Progress, previous?: Baking): Baking => {
+  const kinds = bakingKinds(progress);
+  const isNew = (time: Time) => !previous || !sameFace(previous.task.target, time);
+  const due = progress.review.filter(item => kinds.includes(item.kind) && isNew(item));
+  const weak = weakSkills(progress).filter(p => kinds.includes(p));
+  const again = due.length > 0 && Math.random() < REVIEW_CHANCE ? pick(due) : null;
+
+  const kind = again?.kind ?? pick(weak.length > 0 && Math.random() < WEAK_CHANCE ? weak : kinds);
+  const daytime = () => ({ hour: pick([9, 10, 11, 12, 13, 14, 15, 16, 17, 18]), minute: pick([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]) });
+  let target: Time = again ? { hour: again.hour, minute: again.minute } : daytime();
+  while (!isNew(target)) target = daytime();
+
+  const minutes = pick(BAKING_TIMES);
+  const isBackward = kind === BACKWARD_PHASE;
+  const known = addMinutes(target, isBackward ? minutes : -minutes);
+  const pastry = pick((Object.keys(PASTRIES) as Pastry[]).filter(p => p !== previous?.pastry));
+  return {
+    pastry,
+    minutes,
+    known,
+    task: { ...taskFor({ kind, target }, 'set', faceTime(known)), elapsed: { start: isBackward ? target : known, minutes } },
+  };
+};
+
+export const bakingRequest = ({ pastry, minutes, task, known }: Baking): string => {
+  const { goes, bakes, out, ready, into } = PASTRIES[pastry];
+  return task.kind === BACKWARD_PHASE
+    ? `${ready} ob ${formatTime(known)}. ${bakes} ${minutesText(minutes)}. ${into}`
+    : `${goes} v pečico ob ${formatTime(known)}. ${bakes} ${minutesText(minutes)}. ${out}`;
+};
+
+export type Baked = 'pale' | 'golden' | 'burnt';
+
+/** What would come out of the oven with the child's answer. */
+export const bakedAt = ({ minutes, task, known }: Baking, answer: Time): Baked => {
+  const baked = task.kind === BACKWARD_PHASE ? minutesMoved(answer, known) : minutesMoved(known, answer);
+  return baked === minutes ? 'golden' : baked < minutes ? 'pale' : 'burnt';
+};
 
 /* --- Stars for the older games --- */
 

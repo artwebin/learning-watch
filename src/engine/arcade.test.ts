@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  arcadeKinds, createBalloonTask, createRepair, isGameOpen, memoryStars, recordArcadeAnswer, repairRequest, type BalloonTask, type Repair,
+  arcadeKinds, bakedAt, bakingRequest, createBaking, createBalloonTask, createRepair, createTrainTask, isGameOpen, memoryStars, recordArcadeAnswer, repairRequest, trainHint, trainRequest, type Baking, type BalloonTask, type Repair, type TrainTask,
 } from './arcade';
 import { addMinutes, sameFace } from './clockMath';
 import { isValidReview, type Phase } from './gameEngine';
@@ -79,6 +79,74 @@ describe('workshop', () => {
   });
 });
 
+describe('railway', () => {
+  it('has the train of the passenger on the board and a clock that is not right yet', () => {
+    let previous: TrainTask | undefined;
+    let late = 0;
+    for (let i = 0; i < 2000; i++) {
+      const train: TrainTask = createTrainTask(ALL, previous);
+      const { board, station, delay, task } = train;
+      expect([5, 10]).toContain(task.kind);
+      expect(new Set(board.map(d => d.station)).size).toBe(3);
+      expect(new Set(board.map(d => d.label)).size).toBe(3);
+      const own = board.find(d => d.station === station)!;
+      expect(sameFace(addMinutes(own.time, delay), task.target)).toBe(true);
+      expect(sameFace(task.start, task.target)).toBe(false);
+      // Any other train on the board is a wrong answer
+      for (const d of board) if (d !== own) expect(sameFace(d.time, task.target)).toBe(false);
+      if (delay) {
+        late++;
+        expect(train.saved).toBeNull();
+        expect(trainHint(train, own.time)).toContain('brez zamude');
+      }
+      expect(trainHint(train, board.find(d => d !== own)!.time)).toContain('Poišči vrstico');
+      previous = train;
+    }
+    expect(late).toBeGreaterThan(300);
+  });
+
+  it('has no late trains before duration is learned', () => {
+    for (let i = 0; i < 200; i++) expect(trainRequest(createTrainTask(at(6)))).not.toContain('zamuja');
+  });
+});
+
+describe('bakery', () => {
+  it('counts on and back within one day, and knows what comes out of the oven', () => {
+    let previous: Baking | undefined;
+    const kinds = new Set<Phase>();
+    for (let i = 0; i < 2000; i++) {
+      const baking: Baking = createBaking(ALL, previous);
+      const { task, known, minutes, pastry } = baking;
+      kinds.add(task.kind);
+      const way = task.kind === 13 ? -1 : 1;
+      expect(addMinutes(known, way * minutes)).toEqual(task.target);
+      expect(known.hour).toBeGreaterThanOrEqual(7);
+      expect(known.hour).toBeLessThanOrEqual(19);
+      expect(sameFace(task.start, task.target)).toBe(false);
+      expect(bakedAt(baking, task.target)).toBe('golden');
+      expect(bakedAt(baking, known)).toBe('pale');
+      expect(bakedAt(baking, addMinutes(task.target, way * 5))).toBe('burnt');
+      expect(bakingRequest(baking)).toContain(`${minutes} minut`);
+      if (previous) expect(previous.pastry).not.toBe(pastry);
+      previous = baking;
+    }
+    expect([...kinds].sort()).toEqual([13, 7]);
+  });
+
+  it('counts only on until counting back is learned', () => {
+    for (let i = 0; i < 200; i++) expect(createBaking(at(12)).task.kind).toBe(7);
+  });
+
+  it('saves only mistakes that the word problems could ask again', () => {
+    const baking = createBaking(ALL);
+    const odd = { ...baking.task, kind: 7 as Phase, target: { hour: 14, minute: 20 } };
+    const even = { ...odd, target: { hour: 14, minute: 30 } };
+    expect(recordArcadeAnswer(ALL, odd, false, TODAY).review).toHaveLength(0);
+    expect(recordArcadeAnswer(ALL, odd, false, TODAY).recent[7]).toEqual([false]);
+    expect(recordArcadeAnswer(ALL, even, false, TODAY).review).toHaveLength(1);
+  });
+});
+
 describe('stars', () => {
   const { task } = createBalloonTask(ALL);
 
@@ -101,10 +169,10 @@ describe('stars', () => {
 });
 
 describe('task of the day', () => {
-  const days = ['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28'];
+  const days = ['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30'];
 
   it('is different every day and only from open games', () => {
-    expect(new Set(days.map(d => missionOn(ALL, d).id)).size).toBe(5);
+    expect(new Set(days.map(d => missionOn(ALL, d).id)).size).toBe(7);
     for (const day of days) expect(['memory', 'day', 'tasks']).toContain(missionOn(newProgress(), day).id);
   });
 

@@ -1,19 +1,22 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { PLACES } from '../../content';
-import { isGameOpen, OPENS_AT, type StarGame } from '../../engine/arcade';
+import { isGameOpen, isStarGame, OPENS_AT } from '../../engine/arcade';
 import { MISSION_STARS, MISSIONS, missionOn } from '../../engine/mission';
 import type { Outfit } from '../../engine/outfit';
 import { dayKey, recordGame, type GameKey, type MissionId, type Progress } from '../../engine/progress';
 import type { Profile } from '../../lib/profiles';
 import { WorkshopRoom } from '../art/customers';
+import { BakeryRoom } from '../art/journeys';
 import { GameArt, type GameId } from '../art/GameArt';
 import { Icon } from '../art/icons';
 import { Scenery } from '../art/Scenery';
 import { Tika } from '../Tika';
 import { HubScreen, PlayScreen } from '../ui';
+import { Bakery } from './Bakery';
 import { Balloons } from './Balloons';
 import { Duel } from './Duel';
 import { Memory } from './Memory';
+import { Railway } from './Railway';
 import { SortDay } from './SortDay';
 import { TimeSense } from './TimeSense';
 import { Workshop } from './Workshop';
@@ -39,6 +42,8 @@ export interface GameProps {
 const GAMES: { id: GameId; title: string; note: string; hasStars?: boolean }[] = [
   { id: 'balloons', title: 'Lov na balone', note: 'Poči balon s pravo uro!', hasStars: true },
   { id: 'workshop', title: 'Urarska delavnica', note: 'Živalim popravi pokvarjene ure.', hasStars: true },
+  { id: 'railway', title: 'Tikina železnica', note: 'Poišči odhod in odpelji vlak!', hasStars: true },
+  { id: 'bakery', title: 'Tikina pekarna', note: 'Speci dobrote ravno prav dolgo.', hasStars: true },
   { id: 'memory', title: 'Spomin', note: 'Poišči uro in čas, ki spadata skupaj.', hasStars: true },
   { id: 'day', title: 'Razvrsti dan', note: 'Kaj je prej in kaj pozneje?', hasStars: true },
   { id: 'sense', title: 'Občutek za čas', note: 'Koliko časa je 10 sekund? Ugani brez ure!' },
@@ -51,8 +56,14 @@ interface Props extends Pick<GameProps, 'profile' | 'onSay' | 'onEarn' | 'onPlay
   onMap: () => void;
 }
 
-const isOpen = (id: GameId, progress: Progress) =>
-  (id !== 'balloons' && id !== 'workshop') || isGameOpen(id, progress);
+const BACKDROPS: Partial<Record<GameId, ReactNode>> = {
+  balloons: <Scenery theme="meadow" />,
+  workshop: <WorkshopRoom />,
+  railway: <Scenery theme="meadow" />,
+  bakery: <BakeryRoom />,
+};
+
+const isOpen = (id: GameId, progress: Progress) => !isStarGame(id) || isGameOpen(id, progress);
 
 /** Games that practise the clock. Stars come only for what is solved at the first try; no stage is unlocked here. */
 export const Playground = ({ profile, rivals, onSay, onEarn, onPlay, onRoundEnd, onMap }: Props) => {
@@ -77,10 +88,12 @@ export const Playground = ({ profile, rivals, onSay, onEarn, onPlay, onRoundEnd,
         className={`play-${game}`}
         onBack={back}
         stars={chosen.hasStars ? progress.score : undefined}
-        backdrop={game === 'balloons' ? <Scenery theme="meadow" /> : game === 'workshop' ? <WorkshopRoom /> : undefined}
+        backdrop={BACKDROPS[chosen.id]}
       >
         {game === 'balloons' && <Balloons {...props} />}
         {game === 'workshop' && <Workshop {...props} />}
+        {game === 'railway' && <Railway {...props} />}
+        {game === 'bakery' && <Bakery {...props} />}
         {game === 'memory' && <Memory {...props} />}
         {game === 'sense' && <TimeSense {...props} />}
         {game === 'day' && <SortDay {...props} />}
@@ -91,8 +104,8 @@ export const Playground = ({ profile, rivals, onSay, onEarn, onPlay, onRoundEnd,
   const open = (id: GameId) => {
     const { title, note } = GAMES.find(g => g.id === id)!;
     setGame(id);
-    // These two read their first task themselves
-    if (id !== 'balloons' && id !== 'workshop') onSay(`${title}. ${note}`);
+    // Games with tasks read the first one themselves
+    if (!isStarGame(id)) onSay(`${title}. ${note}`);
   };
 
   return (
@@ -107,7 +120,7 @@ export const Playground = ({ profile, rivals, onSay, onEarn, onPlay, onRoundEnd,
               <button type="button" key={id} className="game-card" disabled={isLocked} onClick={() => open(id)}>
                 <GameArt game={id} />
                 <strong>{title}</strong>
-                <span>{isLocked ? `Odpre se, ko prideš do kraja ${PLACES[OPENS_AT[id as StarGame]].name}.` : note}</span>
+                <span>{isLocked && isStarGame(id) ? `Odpre se, ko prideš do kraja ${PLACES[OPENS_AT[id]].name}.` : note}</span>
                 {isLocked ? <Icon name="lock" className="card-mark" /> : hasStars && <Icon name="star" className="card-mark" />}
               </button>
             );
