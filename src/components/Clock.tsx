@@ -24,6 +24,8 @@ interface ClockProps {
   arc?: { from: number; minutes: number };
   /** Shows where a hand belongs. */
   ghost?: { hand: Hand; time: Time };
+  /** This hand has fallen off. */
+  hidden?: Hand;
   /** Number that lights up. */
   glow?: number;
 }
@@ -109,7 +111,7 @@ const Arc = ({ from, minutes }: { from: number; minutes: number }) => {
 };
 
 export const Clock = ({
-  time, onChange, snapMinutes = 5, onRelease, movable, onPick, minuteRing = false, hourRing = false, focus, arc, ghost, glow,
+  time, onChange, snapMinutes = 5, onRelease, movable, onPick, minuteRing = false, hourRing = false, focus, arc, ghost, hidden, glow,
 }: ClockProps) => {
   const [activeHand, setActiveHand] = useState<Hand | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -229,8 +231,8 @@ export const Clock = ({
             transform={`rotate(${ghostAngle} 150 150)`}
           />
         )}
-        {renderHand('minute', minuteHandAngle(time), 'var(--minute-hand)', 98, 8)}
-        {renderHand('hour', hourHandAngle(time), 'var(--hour-hand)', 64, 10)}
+        {hidden !== 'minute' && renderHand('minute', minuteHandAngle(time), 'var(--minute-hand)', 98, 8)}
+        {hidden !== 'hour' && renderHand('hour', hourHandAngle(time), 'var(--hour-hand)', 64, 10)}
         <circle cx="150" cy="150" r="7" fill="#312E81" /><circle cx="148" cy="148" r="2.2" fill="#FFF" opacity="0.7" />
       </svg>
     </div>

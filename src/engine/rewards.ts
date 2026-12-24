@@ -70,6 +70,8 @@ export interface Reward {
   stickers: Sticker[];
   /** New things for Tika to wear. */
   gear: Gear[];
+  /** Tika's task of the day was just finished. */
+  mission: boolean;
 }
 
 /** What the child has won between two states, or null when there is nothing to celebrate. */
@@ -83,6 +85,7 @@ export const newReward = (before: Progress, after: Progress, profileId: string, 
       ...STREAK_STICKERS.filter(s => s.days > before.bestStreak && s.days <= after.bestStreak),
     ],
     gear: ownedGear(after).filter(g => !isOwned(g, before)),
+    mission: after.mission.done && !(before.mission.done && before.mission.day === after.mission.day),
   };
-  return reward.phase || reward.streak || reward.stickers.length > 0 || reward.gear.length > 0 ? reward : null;
+  return reward.phase || reward.streak || reward.stickers.length > 0 || reward.gear.length > 0 || reward.mission ? reward : null;
 };

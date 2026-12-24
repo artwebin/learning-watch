@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Icon } from './art/icons';
 import { Scenery } from './art/Scenery';
 
 interface ButtonProps {
@@ -62,14 +63,20 @@ export const HubScreen = ({ title, className = '', children }: {
 );
 
 /** Whole screen with a way back, for a game that needs all the room. */
-export const PlayScreen = ({ title, className = '', onBack, children }: {
-  title: string; className?: string; onBack: () => void; children: ReactNode;
+export const PlayScreen = ({ title, className = '', stars, backdrop, onBack, children }: {
+  title: string; className?: string;
+  /** Shown in games that give stars. */
+  stars?: number;
+  /** Instead of the usual landscape. */
+  backdrop?: ReactNode;
+  onBack: () => void; children: ReactNode;
 }) => (
   <div className={`play-screen ${className}`} role="dialog" aria-modal="true" aria-label={title}>
-    <Scenery theme="warm" />
+    {backdrop ?? <Scenery theme="warm" />}
     <header className="play-header">
       <button type="button" className="play-back" onClick={onBack}>← Nazaj</button>
       <h1>{title}</h1>
+      {stars !== undefined && <span className="stat" title="Zvezdice"><Icon name="star" />{stars}</span>}
     </header>
     <div className="play-body">{children}</div>
   </div>

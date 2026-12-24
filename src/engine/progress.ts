@@ -25,6 +25,19 @@ export interface Progress {
   choreSets: number;
   /** Calendar questions answered right at the first try. */
   calendarWins: number;
+  /** Tika's task of the latest day on which the child worked on it. */
+  mission: MissionDay;
+}
+
+export const MISSION_IDS = ['balloons', 'workshop', 'memory', 'day', 'tasks'] as const;
+export type MissionId = (typeof MISSION_IDS)[number];
+
+export interface MissionDay {
+  day: string;
+  /** Kept once begun, so a new stage doesn't swap the task in the middle of the day. */
+  id: MissionId;
+  count: number;
+  done: boolean;
 }
 
 export interface ChoreDay {
@@ -58,6 +71,7 @@ export const newProgress = (): Progress => ({
   chores: { day: '', done: [], finished: [] },
   choreSets: 0,
   calendarWins: 0,
+  mission: { day: '', id: 'tasks', count: 0, done: false },
 });
 
 /** Adds one correct answer; on the highest phase it may unlock and enter the next one. */
@@ -96,15 +110,15 @@ export const isGameRecord = (progress: Progress, key: GameKey, result: number): 
 export const recordGame = (progress: Progress, key: GameKey, result: number): Progress =>
   isGameRecord(progress, key, result) ? { ...progress, games: { ...progress.games, [key]: result } } : progress;
 
-const withoutTask = (review: ReviewItem[], task: Task) =>
+const withoutTask = (review: ReviewItem[], task: Pick<Task, 'kind' | 'target'>) =>
   review.filter(item => item.kind !== task.kind || !sameFace(item, task.target));
 
-export const recordMistake = (progress: Progress, task: Task): Progress => ({
+export const recordMistake = (progress: Progress, task: Pick<Task, 'kind' | 'target'>): Progress => ({
   ...progress,
   review: [...withoutTask(progress.review, task), { kind: task.kind, ...task.target }].slice(-MAX_REVIEW),
 });
 
-export const clearMistake = (progress: Progress, task: Task): Progress => ({
+export const clearMistake = (progress: Progress, task: Pick<Task, 'kind' | 'target'>): Progress => ({
   ...progress,
   review: withoutTask(progress.review, task),
 });

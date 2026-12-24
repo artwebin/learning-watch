@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { audio } from '../../engine/audioEngine';
 import { formatTime } from '../../engine/gameEngine';
+import { advanceMission } from '../../engine/mission';
 import { createDay, earlierCard, type DayCard } from '../../engine/playground';
+import { dayKey } from '../../engine/progress';
 import { TikaSays } from '../GuidePanel';
 import { BigButton } from '../ui';
 import type { GameProps } from './Playground';
 
 const QUESTION = 'Kaj je v tvojem dnevu najprej? Tapni!';
 
-export const SortDay = ({ profile, outfit, onSay }: GameProps) => {
+export const SortDay = ({ profile, outfit, onSay, onEarn }: GameProps) => {
   const [left, setLeft] = useState<DayCard[]>(() => createDay(profile.routine));
   const [placed, setPlaced] = useState<DayCard[]>([]);
   const [mistakes, setMistakes] = useState(0);
@@ -36,7 +38,8 @@ export const SortDay = ({ profile, outfit, onSay }: GameProps) => {
       say('Tako je! Kaj pa potem?');
     } else {
       audio.playLevelUp();
-      say(mistakes === 0 ? 'Cel dan brez napake. Odlično!' : 'Bravo, tvoj dan je urejen!');
+      if (mistakes === 0) onEarn(p => advanceMission({ ...p, score: p.score + 1 }, 'day', dayKey(new Date())));
+      say(mistakes === 0 ? 'Cel dan brez napake. Odlično! Dobiš 1 zvezdico.' : 'Bravo, tvoj dan je urejen!');
     }
   };
 

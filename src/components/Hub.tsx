@@ -22,6 +22,8 @@ interface Props {
   tab: HubTab;
   /** Things in the wardrobe the child has not seen yet. */
   newGear: number;
+  /** Tika's task of the day is still waiting. */
+  hasMission: boolean;
   onGo: (tab: HubTab) => void;
   onSwitchPlayer: () => void;
   /** Sound buttons, and the countdown while it runs. */
@@ -30,7 +32,7 @@ interface Props {
 }
 
 /** Everything outside the tasks: navigation at the side (or below on narrow screens) and one of the five places. */
-export const Hub = ({ profile, tab, newGear, onGo, onSwitchPlayer, tools, children }: Props) => {
+export const Hub = ({ profile, tab, newGear, hasMission, onGo, onSwitchPlayer, tools, children }: Props) => {
   const { progress } = profile;
   const streak = currentStreak(progress.days, dayKey(new Date()));
   const goal = nextGear(progress);
@@ -48,6 +50,7 @@ export const Hub = ({ profile, tab, newGear, onGo, onSwitchPlayer, tools, childr
           >
             <Icon name={id satisfies IconName} />
             <span>{name}</span>
+            {id === 'playground' && hasMission && <span className="new-mission" role="img" aria-label="Naloga dneva te čaka"><Icon name="star" /></span>}
             {id === 'wardrobe' && newGear > 0 && <span className="new-count" role="img" aria-label={`Novo: ${newGear}`}>{newGear}</span>}
           </button>
         ))}

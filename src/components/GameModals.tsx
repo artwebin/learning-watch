@@ -1,4 +1,5 @@
-import { BADGES, daysCounted, PLACES } from '../content';
+import { BADGES, daysCounted, PLACES, starsText } from '../content';
+import { MISSION_STARS } from '../engine/mission';
 import { stageNumber } from '../engine/gameEngine';
 import { wear, type Gear, type Outfit } from '../engine/outfit';
 import { currentStreak, DAILY_GOAL, dayKey, isPhaseFinished } from '../engine/progress';
@@ -40,6 +41,7 @@ export const RewardModal = ({ reward, outfit, onOutfitChange, onClose }: ClosePr
       </div>
     )}
     {reward.gear.length > 0 && <NewGear gear={reward.gear} outfit={outfit} onOutfitChange={onOutfitChange} />}
+    {reward.mission && <p>🦉 Tikina naloga dneva je opravljena! Zanjo dobiš še <strong>{starsText(MISSION_STARS)}</strong>.</p>}
     {reward.streak && (
       <p>
         🔥 Današnji cilj je dosežen!
@@ -155,8 +157,8 @@ export const LegendPanel = ({ onClose }: CloseProps) => (
       <li><Icon name="map" className="inline-icon" /> <strong>Zemljevid:</strong> Izberi otok, igraj ali ponovi lekcijo.</li>
       <li><Icon name="wardrobe" className="inline-icon" /> <strong>Tikina omara:</strong> Nova oblačila dobiš z zvezdicami, za opravljene stopnje, dneve zapored, igre, opravila in koledar.</li>
       <li><Icon name="day" className="inline-icon" /> <strong>Moj dan:</strong> Prava ura, odštevalnik, opravila in koledar.</li>
-      <li><Icon name="playground" className="inline-icon" /> <strong>Igrišče:</strong> Igre za zabavo, tudi dvoboj za dva. Zvezdice dobiš samo za naloge.</li>
-      <li><Icon name="star" className="inline-icon" /> <strong>Zvezdice:</strong> Število vseh pravilnih odgovorov. Več kot rešiš, več jih imaš!</li>
+      <li><Icon name="playground" className="inline-icon" /> <strong>Igrišče:</strong> Igre z uro. Kjer je zvezdica, jo dobiš za vsako nalogo, rešeno v prvem poskusu. Vsak dan te čaka še Tikina naloga dneva.</li>
+      <li><Icon name="star" className="inline-icon" /> <strong>Zvezdice:</strong> Dobiš jih za naloge na zemljevidu, igre na Igrišču in opravila. Več kot vadiš, več jih imaš!</li>
       <li><Icon name="rewards" className="inline-icon" /> <strong>Nagrade:</strong> Tu so tvoje sličice in značke. Sličico dobiš za vsakih 10 zvezdic, značko za vsako opravljeno stopnjo.</li>
       <li><Icon name="flame" className="inline-icon" /> <strong>Dnevi zapored:</strong> Vsak dan zberi 5 pravilnih odgovorov.</li>
       <li><Icon name="read" className="inline-icon" /> <strong>Branje:</strong> Naloge ti lahko preberemo na glas. Vklopiš ga zgoraj v meniju.</li>

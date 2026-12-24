@@ -109,6 +109,19 @@ export const unlockText = ({ unlock }: Gear): string => {
   }
 };
 
+/** Dobiš 1 zvezdico, 2 zvezdici, 3 zvezdice, 5 zvezdic. */
+export const starsText = (n: number): string => {
+  const end = n % 100;
+  return `${n} ${end === 1 ? 'zvezdico' : end === 2 ? 'zvezdici' : end === 3 || end === 4 ? 'zvezdice' : 'zvezdic'}`;
+};
+
+/** At the end of a round: was each task solved at the first try? */
+export const roundText = (results: readonly boolean[]): string => {
+  const stars = results.filter(Boolean).length;
+  if (stars === 0) return 'Bravo, vse je rešeno! Poskusi še enkrat in ulovi zvezdice.';
+  return `${stars === results.length ? 'Vse v prvem poskusu, neverjetno!' : 'Bravo!'} Dobiš ${starsText(stars)}.`;
+};
+
 /** 1 dan, 2 dneva, 3 dni ... */
 export const daysCounted = (n: number): string =>
   `${n} ${n % 100 === 1 ? 'dan' : n % 100 === 2 ? 'dneva' : 'dni'}`;

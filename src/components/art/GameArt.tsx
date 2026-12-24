@@ -11,7 +11,33 @@ const clockFace = (x: number, y: number, r: number, hour: number, minute: number
   </g>
 );
 
-const PICTURES: Record<'memory' | 'sense' | 'day', ReactNode> = {
+const PICTURES: Record<Exclude<GameId, 'duel'>, ReactNode> = {
+  balloons: (
+    <>
+      <rect width="320" height="180" fill="#8FD6FF" /><path d="M0 150 Q80 120 170 144 T320 132 V180 H0 Z" fill="#7ED08A" />
+      <g fill="#FFF" opacity="0.85"><path d="M18 40 q2 -16 18 -12 q10 -14 22 0 q16 0 12 12 Z M246 26 q2 -14 16 -10 q10 -12 20 0 q14 0 10 10 Z" /></g>
+      {([[70, 88, 40, '#FF6B81', '#E0455E', 105, 180], [164, 66, 46, '#FFC93C', '#EFA913', 270, 0], [256, 92, 38, '#A78BFA', '#7C5CE0', 37.5, 90]] as const).map(([x, y, r, fill, dark, hour, minute]) => (
+        <g key={x}>
+          <path d={`M${x} ${y + r} q-8 16 0 26 t0 30`} fill="none" stroke="#FFF" strokeWidth="3" strokeLinecap="round" />
+          <path d={`M${x} ${y + r - 3} l-8 12 h16 Z`} fill={dark} /><circle cx={x} cy={y} r={r} fill={fill} />
+          <path d={`M${x - r * 0.84} ${y - r * 0.18} a${r * 0.86} ${r * 0.86} 0 0 1 ${r * 0.5} ${-r * 0.62}`} fill="none" stroke="#FFF" strokeWidth="5" strokeLinecap="round" opacity="0.7" />
+          {clockFace(x, y, r * 0.62, hour, minute)}
+        </g>
+      ))}
+    </>
+  ),
+  workshop: (
+    <>
+      <rect width="320" height="180" fill="#FFE3B8" /><path d="M0 0 h40 v180 h-40 Z M80 0 h40 v180 h-40 Z M160 0 h40 v180 h-40 Z M240 0 h40 v180 h-40 Z" fill="#FFD79B" />
+      <path d="M0 140 H320 V180 H0 Z" fill="#C98B4B" /><path d="M0 140 H320 v9 H0 Z" fill="#E2A968" />
+      <path d="M126 132 l-10 16 M194 132 l10 16" stroke="#5B3FC4" strokeWidth="8" strokeLinecap="round" /><path d="M104 54 a26 26 0 0 1 38 -28 Z M216 54 a26 26 0 0 0 -38 -28 Z" fill="#FFC93C" />
+      <circle cx="160" cy="86" r="58" fill="#A78BFA" />
+      <circle cx="160" cy="86" r="46" fill="#FFFDF5" />{[0, 90, 180, 270].map(a => <path key={a} d="M160 46 v8" stroke="#475569" strokeWidth="5" strokeLinecap="round" transform={`rotate(${a} 160 86)`} />)}
+      <path d="M160 86 V56" stroke="#22B865" strokeWidth="7" strokeLinecap="round" /><circle cx="160" cy="86" r="6" fill="#334155" />
+      <path d="M232 158 l34 -13" stroke="#FF4757" strokeWidth="9" strokeLinecap="round" /><circle cx="232" cy="158" r="7" fill="#FF4757" />
+      <path d="M44 152 L84 102" stroke="#8A99B5" strokeWidth="9" strokeLinecap="round" /><path d="M78 112 l-9 -7 a16 16 0 0 1 19 -21 l-6 12 l8 7 l11 -8 a16 16 0 0 1 -16 21 Z" fill="#8A99B5" />
+    </>
+  ),
   memory: (
     <>
       <rect width="320" height="180" fill="#C7D2FE" /><circle cx="50" cy="30" r="70" fill="#DDE4FF" /><circle cx="290" cy="170" r="80" fill="#B4C0FB" />
@@ -42,7 +68,7 @@ const PICTURES: Record<'memory' | 'sense' | 'day', ReactNode> = {
   ),
 };
 
-export type GameId = 'memory' | 'sense' | 'day' | 'duel';
+export type GameId = 'balloons' | 'workshop' | 'memory' | 'sense' | 'day' | 'duel';
 
 /** Picture on the card of a game. */
 export const GameArt = ({ game }: { game: GameId }) => game === 'duel' ? (

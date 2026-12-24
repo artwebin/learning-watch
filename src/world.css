@@ -370,7 +370,7 @@
   .hub-main .game-card { display: grid; grid-template: 1fr auto auto 1fr / 45% minmax(0, 1fr); column-gap: 0.9rem; padding: 0.45rem; font-size: 0.95rem; text-align: left; }
   .game-card .game-art { grid-row: 1 / 5; height: 100%; }
   .game-card strong { grid-column: 2; grid-row: 2; margin: 0; font-size: 1.3rem; }
-  .game-card > span:last-child { grid-column: 2; grid-row: 3; }
+  .game-card > span:not(.game-art) { grid-column: 2; grid-row: 3; }
 }
 
 /* Tika's room gets all the height there is */
@@ -477,4 +477,173 @@
 @media (prefers-reduced-motion: reduce) {
   .scenery .drift path, .sea-thing { animation: none; }
   .map-tika { transition: none; }
+}
+
+/* --- Games for stars --- */
+.play-header .stat { margin-left: auto; height: 2.9rem; }
+.play-back { flex-shrink: 0; white-space: nowrap; }
+.play-balloons > .play-body,
+.play-workshop > .play-body { max-width: 1240px; padding-top: 0.75rem; }
+
+.game-card { position: relative; }
+.game-card:disabled { background: #F1F5F9; cursor: default; transform: none; }
+.game-card:disabled .game-art { filter: grayscale(0.8); opacity: 0.55; }
+.game-card > .card-mark { position: absolute; top: 1rem; right: 1rem; width: 2.8rem; height: 2.8rem; padding: 0.35rem; border-radius: 50%; background: white; box-shadow: 0 3px 0 rgba(30,27,75,0.15); }
+@media (min-width: 901px) { .playground .game-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.mission { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; flex-shrink: 0; gap: 1.1rem; padding: 0.6rem 1.4rem 0.6rem 1rem; border-radius: 1.75rem; background: linear-gradient(#5B53F0, #4338CA); box-shadow: 0 6px 0 #312E81; color: white; }
+.mission > .tika { height: 5.6rem; }
+.mission h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.7rem; font: 700 1.5rem/1.2 'Baloo 2', sans-serif; }
+.mission p { font-size: 1.1rem; font-weight: 700; line-height: 1.35; }
+.mission-prize { padding: 0.1rem 0.7rem; border-radius: 100px; background: #FFF3C4; color: #5B3A00; font-size: 1.15rem; white-space: nowrap; }
+.mission-count { display: flex; align-items: center; gap: 0.7rem; margin-top: 0.3rem; font-weight: 800; }
+.mission-count .track { flex: 1; max-width: 320px; background: rgba(255,255,255,0.3); }
+.mission-count .track > span { min-width: 0; }
+.mission-go { min-height: 3.4rem; padding: 0 1.8rem; border: none; border-radius: 100px; background: #FFC928; box-shadow: 0 5px 0 #D98E04; color: #3B2500; font: 700 1.4rem 'Baloo 2', sans-serif; cursor: pointer; }
+.mission-check { width: 3.2rem; height: 3.2rem; }
+.hub-nav .new-mission { position: absolute; top: 0; right: 0.7rem; }
+.hub-nav .new-mission .icon { width: 1.8rem; height: 1.8rem; animation: pulse 1s infinite alternate; }
+
+.round-stars { display: flex; justify-content: center; gap: 0.45rem; }
+.round-stars > span { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: rgba(255,255,255,0.75); box-shadow: inset 0 0 0 3px rgba(30,27,75,0.12); }
+.round-stars .icon { width: 1.9rem; height: 1.9rem; animation: popIn 0.35s ease-out; }
+.round-end { display: flex; flex-direction: column; justify-content: center; gap: 1.75rem; width: 100%; max-width: 620px; margin: auto; }
+.round-end .round-stars > span { width: 3.4rem; height: 3.4rem; }
+.round-end .round-stars .icon { width: 2.7rem; height: 2.7rem; }
+
+.arcade-task { flex-shrink: 0; align-self: center; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0.7rem 2rem; border-radius: 1.75rem; background: rgba(255,255,255,0.94); box-shadow: 0 6px 0 rgba(30,27,75,0.12); text-align: center; }
+.arcade-task h2 { font: 700 1.5rem/1.2 'Baloo 2', sans-serif; }
+.arcade-task h2 strong { color: var(--primary); font-size: 2.3rem; white-space: nowrap; }
+.arcade-task h2 strong.in-words { font-size: 1.9rem; }
+.arcade-task p { min-height: 1.4em; font-size: 1.1rem; font-weight: 800; }
+
+.balloon-field { position: relative; flex: 1; min-height: 0; margin: 0 -1rem -1.25rem; container-type: size; overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 2.5rem); mask: linear-gradient(transparent, #000 2.5rem); }
+.balloon-lane { position: absolute; top: 0; width: min(23cqw, 44cqh); animation: rise var(--rise, 17s) linear infinite; animation-delay: calc(var(--rise, 17s) * var(--from) * -1); }
+.balloon-field.fast { --rise: 13s; }
+.balloon-field.paused .balloon-lane { animation-play-state: paused; }
+.lane-0 { --from: 0.36; left: 2cqw; } .lane-1 { --from: 0.12; left: 26cqw; } .lane-2 { --from: 0.58; left: 51cqw; } .lane-3 { --from: 0.24; left: 76cqw; }
+@keyframes rise { from { transform: translateY(100cqh); } to { transform: translateY(-100%); } }
+.balloon { position: relative; display: block; width: 100%; padding: 0; border: none; background: none; cursor: pointer; touch-action: manipulation; }
+.balloon > svg { display: block; width: 100%; }
+.balloon .clock { position: absolute; top: 6%; left: 14%; width: 72%; height: auto; aspect-ratio: 1; pointer-events: none; }
+.balloon.gone { opacity: 0; transform: scale(0.2) rotate(40deg); transition: 0.45s ease-in; pointer-events: none; }
+.balloon.popped .balloon-skin, .balloon.popped .balloon-string { opacity: 0; }
+.balloon.popped .clock { animation: popIn 0.4s ease-out; }
+.burst { position: absolute; top: 38%; left: 50%; }
+.burst i { position: absolute; width: 0; height: 0; }
+.burst i::after { content: ''; position: absolute; left: -0.45rem; width: 0.9rem; height: 1.5rem; border-radius: 0.45rem; background: currentColor; animation: burst 0.7s ease-out forwards; }
+@keyframes burst { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-9rem) scale(0.4); opacity: 0; } }
+
+.workshop-room { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.workshop { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 2rem; min-height: 0; }
+.workshop-guest { display: flex; flex-direction: column; gap: 1.1rem; min-width: 0; }
+.workshop-bench { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; min-width: 0; }
+.guest { display: grid; grid-template-columns: minmax(7rem, 34%) minmax(0, 1fr); align-items: center; gap: 1.2rem; animation: arrive 0.45s ease-out; }
+@keyframes arrive { from { transform: translateX(-3rem); opacity: 0; } }
+.customer { display: block; width: 100%; max-height: 38vh; }
+.customer.happy { animation: hop 0.45s ease-in-out infinite alternate; }
+@keyframes hop { to { transform: translateY(-10px); } }
+.guest .bubble { background: white; font-size: 1.4rem; }
+.guest .bubble::before { border-right-color: white; }
+.workshop .tika-says { align-self: stretch; }
+.workshop .bubble { padding: 0.8rem 1.1rem; }
+.repair-clock { position: relative; width: min(100%, 60vh); aspect-ratio: 400 / 440; }
+.alarm-clock { position: absolute; inset: 0; width: 100%; height: 100%; }
+.repair-clock .clock { position: absolute; top: 9.4%; left: 9%; width: 82%; height: auto; aspect-ratio: 1; }
+.workshop-bench .submit-btn { width: min(100%, 24rem); }
+.workshop-bench .btn-content { padding: 0.8rem; }
+.hand-box p { grid-column: 1 / -1; color: white; font: 700 1.2rem/1.2 'Baloo 2', sans-serif; text-align: center; }
+.hand-box { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; width: min(100%, 27rem); padding: 0.7rem; border-radius: 1.4rem; background: #94582F; box-shadow: 0 6px 0 #6B3B1B; }
+.hand-box button { min-height: 4.2rem; padding: 0.4rem 0.5rem; border: none; border-radius: 1rem; background: #FFF7E8; color: var(--text-dark); font: 700 1.05rem 'Baloo 2', sans-serif; cursor: pointer; }
+.hand-box svg { display: block; width: 7.5rem; max-width: 100%; margin: 0 auto; }
+
+@media (orientation: portrait) {
+  .balloon-lane { width: min(42cqw, 32cqh); }
+  .lane-0 { --from: 0.12; left: 6cqw; } .lane-2 { --from: 0.6; left: 6cqw; }
+  .lane-1 { --from: 0.34; left: 53cqw; } .lane-3 { --from: 0.8; left: 53cqw; }
+  .workshop { grid-template-columns: minmax(0, 1fr); align-content: space-evenly; gap: 0.9rem; }
+  .repair-clock { width: min(88%, 38vh); }
+  .customer { max-height: 20vh; }
+}
+
+@media (max-width: 767px) {
+  .mission { gap: 0.6rem; padding: 0.5rem 0.75rem; border-radius: 1.4rem; }
+  .mission > .tika { height: 4.2rem; }
+  .mission h2 { font-size: 1.1rem; }
+  .mission p { font-size: 0.92rem; line-height: 1.25; }
+  .mission-prize { font-size: 0.95rem; }
+  .mission-go { min-height: 3rem; padding: 0 1.1rem; font-size: 1.15rem; }
+  .game-card > .card-mark { top: 0.7rem; right: auto; left: 0.7rem; width: 2.1rem; height: 2.1rem; padding: 0.25rem; }
+  .hub-nav .new-mission { right: 8%; }
+  .round-stars > span { width: 2rem; height: 2rem; }
+  .round-stars .icon { width: 1.5rem; height: 1.5rem; }
+  .arcade-task { padding: 0.5rem 1.1rem; border-radius: 1.4rem; }
+  .arcade-task h2 { font-size: 1.15rem; }
+  .arcade-task h2 strong { font-size: 1.8rem; }
+  .arcade-task h2 strong.in-words { font-size: 1.45rem; }
+  .arcade-task p { font-size: 0.95rem; }
+  .guest { grid-template-columns: 5.6rem minmax(0, 1fr); gap: 0.9rem; }
+  .guest .bubble { font-size: 1.1rem; }
+  .workshop .tika-says .bubble { font-size: 1rem; }
+  .workshop-guest { gap: 0.6rem; }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .mission { padding: 0.25rem 0.75rem; }
+  .mission > .tika { height: 3rem; }
+  .play-header { padding: 0.3rem 0.75rem; }
+  .play-header .stat, .play-back { height: 2.75rem; min-height: 2.75rem; }
+  .play-balloons > .play-body { gap: 0.3rem; padding-top: 0.3rem; }
+  .arcade-task { flex-direction: row; gap: 0.9rem; padding: 0.2rem 1rem; }
+  .arcade-task h2 { white-space: nowrap; }
+  .arcade-task .round-stars { gap: 0.25rem; }
+  .arcade-task .round-stars > span { width: 1.6rem; height: 1.6rem; }
+  .arcade-task .round-stars .icon { width: 1.25rem; height: 1.25rem; }
+  .arcade-task h2 strong, .arcade-task h2 strong.in-words { font-size: 1.4rem; }
+  .arcade-task p { min-height: 0; }
+  .balloon-lane { width: min(23cqw, 54cqh); }
+  .play-workshop > .play-body { padding: 0.4rem 0.75rem; }
+  .workshop { grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: 0.8rem; }
+  .workshop-bench .btn-content { padding: 0.8rem 0.3rem; font-size: 1.05rem; letter-spacing: 0; }
+  .hand-box p { font-size: 1rem; }
+  .workshop-bench { flex-direction: row; }
+  .workshop-bench .submit-btn, .hand-box { flex: 1; width: auto; min-width: 0; }
+  .hand-box { grid-template-columns: 1fr; }
+  .repair-clock { flex-shrink: 0; width: auto; height: calc(100dvh - 4.6rem); }
+  .customer { max-height: 32vh; }
+  .guest { grid-template-columns: 5rem minmax(0, 1fr); }
+  .guest .bubble, .workshop .tika-says .bubble { font-size: 0.95rem; padding: 0.45rem 0.8rem; }
+  .round-end { gap: 0.8rem; }
+}
+
+@media (max-height: 800px) and (orientation: landscape) {
+  .game-card > .card-mark { top: 0.8rem; right: auto; left: 0.8rem; width: 2.2rem; height: 2.2rem; padding: 0.25rem; }
+}
+
+/* Small upright phones: the clock and the button come first */
+@media (max-height: 700px) and (orientation: portrait) {
+  .play-workshop > .play-body { padding: 0.4rem 0.75rem 0.6rem; }
+  .workshop { gap: 0.4rem; }
+  .guest { grid-template-columns: 4rem minmax(0, 1fr); }
+  .repair-clock { width: min(88%, 37vh); }
+  .workshop-bench { gap: 0.5rem; }
+  .workshop-guest:has(.tika-says) .round-stars { display: none; }
+  .guest .bubble, .workshop .tika-says .bubble { padding: 0.45rem 0.8rem; font-size: 0.92rem; line-height: 1.25; }
+  .workshop .tika-says .tika { height: 3.8rem; }
+  .workshop-bench .btn-content { padding: 0.55rem; }
+  .hand-box { padding: 0.5rem; }
+  .hand-box button { min-height: 3.2rem; padding: 0.2rem; font-size: 0.92rem; }
+  .hand-box p { font-size: 1rem; }
+  .hand-box svg { width: 5.5rem; }
+  .workshop:has(.hand-box) .repair-clock { width: min(88%, 32vh); }
+}
+
+/* Balloons that stand still, four in a row or two by two */
+@media (prefers-reduced-motion: reduce) {
+  .balloon-lane { animation: none; transform: translateY(20cqh); }
+  .guest, .customer.happy, .burst i::after, .hub-nav .new-mission .icon { animation: none; }
+}
+@media (prefers-reduced-motion: reduce) and (orientation: portrait) {
+  .lane-0, .lane-1 { transform: translateY(2cqh); }
+  .lane-2, .lane-3 { transform: translateY(50cqh); }
 }

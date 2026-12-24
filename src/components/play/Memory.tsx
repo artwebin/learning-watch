@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { PLACES } from '../../content';
+import { PLACES, starsText } from '../../content';
+import { memoryStars } from '../../engine/arcade';
 import { audio } from '../../engine/audioEngine';
 import { formatTime, isUnlocked, SPOKEN_PHASE } from '../../engine/gameEngine';
+import { advanceMission } from '../../engine/mission';
 import { createDeck, PAIRS, type MemoryCard, type MemoryKind } from '../../engine/playground';
-import { isGameRecord } from '../../engine/progress';
+import { dayKey, isGameRecord, recordGame } from '../../engine/progress';
 import { spokenTime } from '../../engine/slovenianTime';
 import { Clock } from '../Clock';
 import { TikaSays } from '../GuidePanel';
@@ -24,7 +26,7 @@ interface Table {
   isRecord: boolean;
 }
 
-export const Memory = ({ profile, outfit, onSay, onResult }: GameProps) => {
+export const Memory = ({ profile, outfit, onSay, onEarn }: GameProps) => {
   const { maxUnlockedPhase, games } = profile.progress;
   const [table, setTable] = useState<Table | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -77,7 +79,11 @@ export const Memory = ({ profile, outfit, onSay, onResult }: GameProps) => {
       next.open = [];
       if (next.found.length === PAIRS) {
         next.isRecord = isGameRecord(profile.progress, `memory-${kind}`, next.moves);
-        onResult(`memory-${kind}`, next.moves);
+        const stars = memoryStars(next.moves);
+        onEarn(p => {
+          const saved = recordGame(p, `memory-${kind}`, next.moves);
+          return advanceMission({ ...saved, score: saved.score + stars }, 'memory', dayKey(new Date()));
+        });
         audio.playLevelUp();
       } else audio.playStep();
     } else {
@@ -88,7 +94,7 @@ export const Memory = ({ profile, outfit, onSay, onResult }: GameProps) => {
 
   /** After a wrong pair the child learns what the clock really showed. */
   const message = () => {
-    if (isDone) return table.isRecord ? `Vsi pari so tvoji, in to je nov rekord! Poteze: ${moves}.` : `Bravo, vsi pari so tvoji! Poteze: ${moves}.`;
+    if (isDone) return table.isRecord ? `Vsi pari so tvoji, in to je nov rekord! Poteze: ${moves}. Dobiš ${starsText(memoryStars(moves))}.` : `Bravo, vsi pari so tvoji! Poteze: ${moves}. Dobiš ${starsText(memoryStars(moves))}.`;
     if (open.length < 2) return moves === 0 ? 'Obrni prvi dve karti!' : `Najdeni pari: ${found.length} od ${PAIRS}. Poteze: ${moves}.`;
     const clock = open.map(i => deck[i]).filter(c => !c.label);
     if (clock.length !== 1) return clock.length === 2 ? 'To sta dve uri. Par sta ena ura in en zapis.' : 'To sta dva zapisa. Par sta ena ura in en zapis.';

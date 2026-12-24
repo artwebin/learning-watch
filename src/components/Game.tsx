@@ -7,10 +7,11 @@ import {
   createTask, DURATION_PHASE, EXACT_PHASE, formatTime, isCorrect, isUnlocked, MIXED_PHASE, PHASES, SPEEDRUN_PHASE, SPOKEN_PHASE,
   spokenAnswer, stageNumber, type Phase,
 } from '../engine/gameEngine';
+import { advanceMission, missionOn } from '../engine/mission';
 import { nextGear, ownedGear, type Outfit } from '../engine/outfit';
 import {
   applyWin, clearMistake, countCorrect, currentStreak, DAILY_GOAL, dayKey, markLesson, needsLesson,
-  recordFirstAnswer, recordGame, recordMistake, type Progress,
+  recordFirstAnswer, recordMistake, type Progress,
 } from '../engine/progress';
 import { newReward, type Reward } from '../engine/rewards';
 import { countdownText } from '../engine/today';
@@ -119,6 +120,20 @@ export const Game = ({
     setReward(won);
   };
 
+  /** In a round of a game the stars are saved right away, but one celebration at the end is enough. */
+  const latest = useRef(progress);
+  useEffect(() => { latest.current = progress; });
+  const beforeRound = useRef<Progress | null>(null);
+  const playRound = (update: (progress: Progress) => Progress) => {
+    beforeRound.current ??= latest.current;
+    updateProgress(update);
+  };
+  const endRound = () => {
+    const won = beforeRound.current && newReward(beforeRound.current, latest.current, profile.id, dayKey(new Date()));
+    beforeRound.current = null;
+    if (won) setReward(won);
+  };
+
   const speedrun = useSpeedrun(finalScore => {
     audio.playLevelUp();
     setIsRecord(finalScore > progress.speedrunHighscore);
@@ -139,6 +154,7 @@ export const Game = ({
         reward.phase && `Odklenjena je stopnja ${stageNumber(reward.phase)}.`,
         ...reward.stickers.map(s => `Nova sličica: ${s.name}.`),
         ...reward.gear.map(g => `Novo za Tiko: ${g.name}.`),
+        reward.mission && 'Tikina naloga dneva je opravljena!',
         reward.streak && 'Današnji cilj je dosežen!',
       ].filter(Boolean).join(' ');
     }
@@ -273,7 +289,7 @@ export const Game = ({
       const solvedAtOnce = fails === 0 && !helped;
       const award = (p: Progress) => {
         const won = countCorrect(applyWin(p), today);
-        return solvedAtOnce ? recordFirstAnswer(clearMistake(won, task), task.kind, true) : won;
+        return solvedAtOnce ? advanceMission(recordFirstAnswer(clearMistake(won, task), task.kind, true), 'tasks', today) : won;
       };
       const next = award(progress);
       afterFeedback(readAloud ? 2200 : 1500, () => {
@@ -379,6 +395,7 @@ export const Game = ({
       profile={profile}
       tab={tab}
       newGear={ownedGear(progress).filter(g => !profile.seenGear.includes(g.id)).length}
+      hasMission={!missionOn(progress, today).done}
       onGo={goTo}
       onSwitchPlayer={() => {
         if (tab === 'wardrobe') onWardrobeSeen();
@@ -400,7 +417,10 @@ export const Game = ({
           profile={profile}
           rivals={rivals}
           onSay={say}
-          onResult={(key, result) => earn(p => recordGame(p, key, result))}
+          onEarn={earn}
+          onPlay={playRound}
+          onRoundEnd={endRound}
+          onMap={() => goTo('map')}
         />
       )}
       {tab === 'day' && <MyDay key={dayTab} profile={profile} countdown={countdown} firstTab={dayTab} onSay={say} onEarn={earn} />}

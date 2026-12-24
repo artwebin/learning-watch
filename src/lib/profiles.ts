@@ -5,7 +5,7 @@ import {
   CHORE_EMOJI, MAX_CHORE_LABEL, MAX_CHORES, USUAL_CHORES, type Chore,
 } from '../engine/chores';
 import { FIRST_GEAR, GEAR, type Outfit } from '../engine/outfit';
-import { GAME_KEYS, latestDays, MAX_RECENT, MAX_REVIEW, newProgress, type Progress } from '../engine/progress';
+import { GAME_KEYS, latestDays, MAX_RECENT, MAX_REVIEW, MISSION_IDS, newProgress, type Progress } from '../engine/progress';
 
 /** Player profiles, kept only in this browser's localStorage. */
 export interface Profile {
@@ -125,6 +125,13 @@ const parseChoreDay = (raw: unknown): Progress['chores'] =>
     ? { day: raw.day, done: textsIn(raw.done), finished: textsIn(raw.finished) }
     : { day: '', done: [], finished: [] };
 
+const parseMission = (raw: unknown): Progress['mission'] => {
+  const id = isRecord(raw) && MISSION_IDS.find(m => m === raw.id);
+  return isRecord(raw) && id && typeof raw.day === 'string'
+    ? { day: raw.day, id, count: toCount(raw.count), done: raw.done === true }
+    : newProgress().mission;
+};
+
 /** Accepts anything and returns progress the game can safely use. */
 const parseProgress = (raw: unknown): Progress => {
   if (!isRecord(raw)) return newProgress();
@@ -146,6 +153,7 @@ const parseProgress = (raw: unknown): Progress => {
     chores: parseChoreDay(raw.chores),
     choreSets: toCount(raw.choreSets),
     calendarWins: toCount(raw.calendarWins),
+    mission: parseMission(raw.mission),
   };
 };
 
