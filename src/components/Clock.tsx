@@ -38,9 +38,16 @@ const TICKS = Array.from({ length: 60 }, (_, i) => {
   const from = pointAt(isHour ? 130 : 138, i * 6);
   const to = pointAt(142, i * 6);
   return (
-    <line key={i} x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke="#333" strokeWidth={isHour ? 3 : 1} />
+    <line key={i} x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke={isHour ? '#4338CA' : '#94A3B8'} strokeWidth={isHour ? 4 : 1.5} strokeLinecap="round" />
   );
 });
+
+/** Pointed hand, wider towards the tip, with a short tail behind the middle. */
+const handShape = (length: number, width: number) => {
+  const tip = 150 - length;
+  const neck = tip + width * 2.2;
+  return `M${150 - width * 0.45} 164 L${150 - width * 0.55} ${neck} L${150 - width * 1.25} ${neck} L150 ${tip - 2} L${150 + width * 1.25} ${neck} L${150 + width * 0.55} ${neck} L${150 + width * 0.45} 164 Z`;
+};
 
 const RING_WIDTH = 30;
 
@@ -189,8 +196,9 @@ export const Clock = ({
         pointerEvents: canMove(hand) ? undefined : 'none',
       }}
     >
-      <line x1="150" y1="150" x2="150" y2={150 - length} stroke={color} strokeWidth={width} strokeLinecap="round" />
-      <circle cx="150" cy="150" r={width * 1.5} fill={color} />
+      {/* A white edge keeps the hands apart from each other and from the numbers */}
+      <path className="hand" d={handShape(length, width)} fill={color} stroke="#FFF" strokeWidth="2.5" strokeLinejoin="round" />
+      <circle cx="150" cy="150" r={width * 1.3} fill={color} />
       {/* Invisible, larger area that is easier to grab */}
       <polygon
         points={`135,160 165,160 165,${130 - length} 135,${130 - length}`}
@@ -208,20 +216,22 @@ export const Clock = ({
         {hourRing && <Ring name="hour-ring" position={minuteRing ? 1 : 0} label={hour => hour + 12} />}
         {minuteRing && <Ring name="minute-ring" position={0} label={hour => hour * 5} />}
         <circle cx="150" cy="150" r="145" fill="var(--clock-face)" stroke="var(--clock-border)" strokeWidth="10" />
+        <circle cx="150" cy="150" r="149" fill="none" stroke="#1E1B4B" strokeOpacity="0.12" strokeWidth="2" />
+        <circle cx="150" cy="150" r="88" fill="#EEF2FF" />
         {arc && arc.minutes > 0 && <Arc {...arc} />}
         {TICKS}
         <Numbers onPick={onPick} glow={glow} />
         {ghost && (
           <line
             className="hand-ghost"
-            x1="150" y1="150" x2="150" y2={ghost.hand === 'minute' ? 35 : 75}
+            x1="150" y1="150" x2="150" y2={ghost.hand === 'minute' ? 54 : 88}
             stroke={`var(--${ghost.hand}-hand)`}
             transform={`rotate(${ghostAngle} 150 150)`}
           />
         )}
-        {renderHand('minute', minuteHandAngle(time), 'var(--minute-hand)', 110, 6)}
-        {renderHand('hour', hourHandAngle(time), 'var(--hour-hand)', 70, 8)}
-        <circle cx="150" cy="150" r="8" fill="#333" />
+        {renderHand('minute', minuteHandAngle(time), 'var(--minute-hand)', 98, 8)}
+        {renderHand('hour', hourHandAngle(time), 'var(--hour-hand)', 64, 10)}
+        <circle cx="150" cy="150" r="7" fill="#312E81" /><circle cx="148" cy="148" r="2.2" fill="#FFF" opacity="0.7" />
       </svg>
     </div>
   );

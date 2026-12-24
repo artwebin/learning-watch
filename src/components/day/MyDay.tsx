@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import type { Progress } from '../../engine/progress';
 import type { CountdownControl } from '../../hooks/useCountdown';
+import { useNow } from '../../hooks/useNow';
 import type { Profile } from '../../lib/profiles';
-import { PlayScreen } from '../ui';
+import { Scenery, type ThemeName } from '../art/Scenery';
+import { HubScreen } from '../ui';
 import { CalendarTab } from './CalendarTab';
 import { ChoresTab } from './ChoresTab';
 import { CountdownTab } from './CountdownTab';
@@ -25,12 +27,19 @@ const TABS: { id: DayTab; emoji: string; name: string }[] = [
   { id: 'calendar', emoji: '📅', name: 'Koledar' },
 ];
 
-export const MyDay = ({ countdown, firstTab, onClose, ...props }: DayProps & {
-  countdown: CountdownControl; firstTab: DayTab; onClose: () => void;
+/** The sky outside the window: morning, day, sunset or night. */
+const skyAt = (hour: number): ThemeName =>
+  hour < 6 || hour >= 19 ? 'evening' : hour < 9 ? 'warm' : hour < 17 ? 'meadow' : 'castle';
+
+export const MyDay = ({ countdown, firstTab, ...props }: DayProps & {
+  countdown: CountdownControl; firstTab: DayTab;
 }) => {
   const [tab, setTab] = useState(firstTab);
+  const hour = useNow().getHours();
   return (
-    <PlayScreen title="☀️ Moj dan" className="my-day" onBack={onClose}>
+    <>
+    <Scenery theme={skyAt(hour)} />
+    <HubScreen title="Moj dan" className="my-day">
       <div className="day-tabs" role="group" aria-label="Moj dan">
         {TABS.map(({ id, emoji, name }) => (
           <button type="button" key={id} className={id === tab ? 'selected' : ''} aria-pressed={id === tab} onClick={() => setTab(id)}>
@@ -42,6 +51,7 @@ export const MyDay = ({ countdown, firstTab, onClose, ...props }: DayProps & {
       {tab === 'countdown' && <CountdownTab countdown={countdown} />}
       {tab === 'chores' && <ChoresTab {...props} />}
       {tab === 'calendar' && <CalendarTab {...props} />}
-    </PlayScreen>
+    </HubScreen>
+    </>
   );
 };

@@ -8,6 +8,8 @@ import { currentStreak, dayKey } from '../engine/progress';
 import type { Chore } from '../engine/chores';
 import type { Routine } from '../engine/routine';
 import { promptInstall, useInstalled } from '../lib/install';
+import { Icon } from './art/icons';
+import { Scenery } from './art/Scenery';
 import { InstallPanel } from './InstallPanel';
 import { ParentPanel } from './ParentPanel';
 import { Tika } from './Tika';
@@ -129,15 +131,20 @@ export const StartScreen = ({ store, onSelect, onCreate, onRemove, onImport, onR
   }
 
   return (
-    <div className="start-screen-overlay">
-      <div className="info-column start-modal start-profiles">
-        <h1 className="task-title">Učenje ure! 🕒</h1>
+    <div className="start-screen-overlay start">
+      <Scenery theme="meadow" />
+      <div className="start-content">
+        <header className="start-hero">
+          <Tika mood="happy" />
+          <h1>Učenje ure</h1>
+        </header>
+        <div className="info-column start-profiles">
 
         {!hasProfiles || adding ? (
           <NewProfileForm store={store} onCreate={onCreate} onCancel={hasProfiles ? () => setAdding(false) : undefined} />
         ) : (
           <>
-            <p>{editing ? 'Koga želiš izbrisati?' : 'Kdo se bo učil?'}</p>
+            <h2>{editing ? 'Koga želiš izbrisati?' : 'Kdo se bo učil?'}</h2>
             <div className="profile-grid">
               {store.profiles.map(p => (
                 <button
@@ -146,19 +153,19 @@ export const StartScreen = ({ store, onSelect, onCreate, onRemove, onImport, onR
                   className={`profile-card ${editing ? 'removable' : ''}`}
                   onClick={() => (editing ? setToRemove(p) : onSelect(p.id))}
                 >
-                  <span className="profile-avatar">{p.avatar}<Tika outfit={p.outfit} /></span>
+                  <span className="profile-avatar"><span>{p.avatar}</span><Tika outfit={p.outfit} /></span>
                   <span className="profile-name">{p.name}</span>
                   <span className="profile-score">
-                    {editing ? '🗑️ Izbriši' : `⭐ ${p.progress.score} · Stopnja ${stageNumber(p.progress.maxUnlockedPhase)}`}
+                    {editing ? '🗑️ Izbriši' : <><Icon name="star" /> {p.progress.score} · Stopnja {stageNumber(p.progress.maxUnlockedPhase)}</>}
                   </span>
                   {!editing && currentStreak(p.progress.days, today) > 1 && (
-                    <span className="profile-score">🔥 {daysCounted(currentStreak(p.progress.days, today))} zapored</span>
+                    <span className="profile-score"><Icon name="flame" /> {daysCounted(currentStreak(p.progress.days, today))} zapored</span>
                   )}
                 </button>
               ))}
               {!editing && (
                 <button type="button" className="profile-card profile-add" onClick={() => setAdding(true)}>
-                  <span className="profile-avatar">➕</span>
+                  <span className="profile-avatar profile-plus">+</span>
                   <span className="profile-name">Nov igralec</span>
                 </button>
               )}
@@ -186,6 +193,7 @@ export const StartScreen = ({ store, onSelect, onCreate, onRemove, onImport, onR
           </div>
         )}
         {message && <p className="form-message" role="status">{message}</p>}
+        </div>
       </div>
 
       {panel === 'report' && <ParentPanel profiles={store.profiles} onRoutineChange={onRoutineChange} onChoresChange={onChoresChange} onClose={() => setPanel(null)} />}

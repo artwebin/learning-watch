@@ -6,10 +6,11 @@ import {
 } from '../engine/outfit';
 import type { Profile } from '../lib/profiles';
 import { Tika, TikaScene } from './Tika';
-import { PlayScreen } from './ui';
+import { Scenery } from './art/Scenery';
+import { HubScreen } from './ui';
 
-export const Wardrobe = ({ profile, onChange, onClose }: {
-  profile: Profile; onChange: (outfit: Outfit) => void; onClose: () => void;
+export const Wardrobe = ({ profile, onChange }: {
+  profile: Profile; onChange: (outfit: Outfit) => void;
 }) => {
   const { progress, outfit, seenGear } = profile;
   const isNew = (id: string) => !seenGear.includes(id);
@@ -23,7 +24,9 @@ export const Wardrobe = ({ profile, onChange, onClose }: {
   };
 
   return (
-    <PlayScreen title="👒 Tikina omara" onBack={onClose} className="wardrobe">
+    <>
+    <Scenery theme="pink" />
+    <HubScreen title="Tikina omara" className="wardrobe">
       <div className="wardrobe-stage">
         <TikaScene outfit={outfit} mood="happy" />
         <div className="wardrobe-tools">
@@ -34,7 +37,7 @@ export const Wardrobe = ({ profile, onChange, onClose }: {
         {next && (
           <div className="next-gear">
             <span>Naslednje: <strong>{next.gear.name}</strong>, še {next.left} ⭐</span>
-            <span className="next-track" aria-hidden="true"><span style={{ width: `${next.share * 100}%` }} /></span>
+            <span className="track" aria-hidden="true"><span style={{ width: `${next.share * 100}%` }} /></span>
           </div>
         )}
       </div>
@@ -74,6 +77,7 @@ export const Wardrobe = ({ profile, onChange, onClose }: {
           })}
         </div>
       </div>
-    </PlayScreen>
+    </HubScreen>
+    </>
   );
 };

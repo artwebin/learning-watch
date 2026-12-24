@@ -1,4 +1,4 @@
-import { BADGES, daysCounted } from '../content';
+import { BADGES, daysCounted, PLACES } from '../content';
 import { stageNumber } from '../engine/gameEngine';
 import { wear, type Gear, type Outfit } from '../engine/outfit';
 import { currentStreak, DAILY_GOAL, dayKey, isPhaseFinished } from '../engine/progress';
@@ -6,8 +6,11 @@ import {
   ALBUM, ALBUM_SIZE, albumStickers, STARS_PER_STICKER, STREAK_STICKERS, type Reward, type Sticker,
 } from '../engine/rewards';
 import type { Profile } from '../lib/profiles';
+import { Icon } from './art/icons';
+import { IslandArt } from './art/IslandArt';
+import { Scenery } from './art/Scenery';
 import { TikaScene } from './Tika';
-import { BigButton, Modal, Panel, SwitchPlayerIcon } from './ui';
+import { BigButton, HubScreen, Modal, Panel } from './ui';
 
 interface CloseProps {
   onClose: () => void;
@@ -22,7 +25,8 @@ export const RewardModal = ({ reward, outfit, onOutfitChange, onClose }: ClosePr
     {reward.phase && (
       <p>
         Odklenjena je nova stopnja:
-        <span className="modal-highlight">Stopnja {stageNumber(reward.phase)}</span>
+        <span className="modal-highlight">{stageNumber(reward.phase)}. {PLACES[reward.phase].name}</span>
+        <IslandArt phase={reward.phase} className="reward-island" />
       </p>
     )}
     {reward.stickers.length > 0 && (
@@ -70,57 +74,68 @@ const StickerSlot = ({ sticker, owned, hint }: { sticker: Sticker; owned: boolea
   </li>
 );
 
-export const RewardsPanel = ({ profile, onClose }: CloseProps & { profile: Profile }) => {
+export const Rewards = ({ profile }: { profile: Profile }) => {
   const { progress } = profile;
   const today = dayKey(new Date());
   const doneToday = progress.days[today] ?? 0;
   const owned = new Set(albumStickers(profile.id, progress.score));
+  const toNext = progress.score % STARS_PER_STICKER;
 
   return (
-    <Panel wide title="🏆 Moje nagrade" onClose={onClose}>
-      <h3>🔥 Dnevi zapored</h3>
-      <dl className="stat-row">
-        <div><dt>Danes</dt><dd>{doneToday >= DAILY_GOAL ? '✅' : `${doneToday} / ${DAILY_GOAL}`}</dd></div>
-        <div><dt>Zdaj zapored</dt><dd>{daysCounted(currentStreak(progress.days, today))}</dd></div>
-        <div><dt>Moj rekord</dt><dd>{daysCounted(progress.bestStreak)}</dd></div>
-      </dl>
-      <p>Dan šteje, ko zbereš {DAILY_GOAL} pravilnih odgovorov. Za več dni zapored dobiš posebne sličice:</p>
-      <ul className="sticker-grid">
-        {STREAK_STICKERS.map(s => (
-          <StickerSlot key={s.days} sticker={s} owned={progress.bestStreak >= s.days} hint={daysCounted(s.days)} />
-        ))}
-      </ul>
-
-      <h3>📒 Album: {owned.size} / {ALBUM_SIZE}</h3>
-      <p>
-        {owned.size === ALBUM_SIZE
-          ? 'Album je poln. Neverjetno! 🎉'
-          : `Vsakih ${STARS_PER_STICKER} zvezdic dobiš novo sličico. Do naslednje: ${progress.score % STARS_PER_STICKER} / ${STARS_PER_STICKER} ⭐`}
-      </p>
-      {ALBUM.map(({ title, stickers }) => (
-        <section key={title}>
-          <h4>{title}</h4>
+    <>
+      <Scenery theme="castle" />
+      <HubScreen title="Moje nagrade" className="rewards">
+        <section className="reward-card">
+          <h2><Icon name="flame" />Dnevi zapored</h2>
+          <dl className="stat-row">
+            <div><dt>Danes</dt><dd>{doneToday >= DAILY_GOAL ? <Icon name="check" /> : `${doneToday} / ${DAILY_GOAL}`}</dd></div>
+            <div><dt>Zdaj zapored</dt><dd>{daysCounted(currentStreak(progress.days, today))}</dd></div>
+            <div><dt>Moj rekord</dt><dd>{daysCounted(progress.bestStreak)}</dd></div>
+          </dl>
+          <p>Dan šteje, ko zbereš {DAILY_GOAL} pravilnih odgovorov. Za več dni zapored dobiš posebne sličice:</p>
           <ul className="sticker-grid">
-            {stickers.map(s => <StickerSlot key={s.name} sticker={s} owned={owned.has(s)} />)}
+            {STREAK_STICKERS.map(s => (
+              <StickerSlot key={s.days} sticker={s} owned={progress.bestStreak >= s.days} hint={daysCounted(s.days)} />
+            ))}
           </ul>
         </section>
-      ))}
 
-      <h3>🏅 Značke</h3>
-      <div className="record">⚡ Speedrun rekord: <strong>{progress.speedrunHighscore}</strong></div>
-      <div className="badges-grid">
-        {BADGES.map(badge => {
-          const earned = isPhaseFinished(progress, badge.phase);
-          return (
-            <div key={badge.phase} className={`badge-card ${earned ? 'earned' : ''}`}>
-              <div className="badge-emoji">{earned ? badge.emoji : '🔒'}</div>
-              <div className="badge-title">{badge.title}</div>
-              <div className="badge-phase">Stopnja {stageNumber(badge.phase)}</div>
-            </div>
-          );
-        })}
-      </div>
-    </Panel>
+        <section className="reward-card album">
+          <h2><Icon name="star" />Album: {owned.size} / {ALBUM_SIZE}</h2>
+          {owned.size === ALBUM_SIZE ? <p>Album je poln. Neverjetno! 🎉</p> : (
+            <>
+              <p>Vsakih {STARS_PER_STICKER} zvezdic dobiš novo sličico. Do naslednje: {toNext} / {STARS_PER_STICKER} ⭐</p>
+              <span className="track" aria-hidden="true"><span style={{ width: `${(toNext / STARS_PER_STICKER) * 100}%` }} /></span>
+            </>
+          )}
+          {ALBUM.map(({ title, stickers }) => (
+            <section key={title}>
+              <h3>{title}</h3>
+              <ul className="sticker-grid">
+                {stickers.map(s => <StickerSlot key={s.name} sticker={s} owned={owned.has(s)} />)}
+              </ul>
+            </section>
+          ))}
+        </section>
+
+        <section className="reward-card">
+          <h2><Icon name="rewards" />Značke</h2>
+          <p>⚡ Rekord na Dirkališču: <strong>{progress.speedrunHighscore}</strong></p>
+          <ul className="medals">
+            {BADGES.map(({ phase, title }) => {
+              const earned = isPhaseFinished(progress, phase);
+              return (
+                <li key={phase} className={earned ? 'earned' : ''}>
+                  <span className="medal"><IslandArt phase={phase} />{!earned && <Icon name="lock" />}</span>
+                  <strong>{title}</strong>
+                  <span>Stopnja {stageNumber(phase)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      </HubScreen>
+    </>
   );
 };
 
@@ -137,26 +152,26 @@ export const LegendPanel = ({ onClose }: CloseProps) => (
     <h3>Ikone</h3>
     <ul className="plain-list">
       <li>🦉 <strong>Pomoč:</strong> Tika te vodi korak za korakom do odgovora. Naloga se pozneje vrne, da jo poskusiš še brez pomoči.</li>
-      <li>🗺️ <strong>Zemljevid:</strong> Izberi stopnjo, ponovi lekcijo ali obleci Tiko.</li>
-      <li>👒 <strong>Tikina omara:</strong> Nova oblačila dobiš z zvezdicami, za opravljene stopnje, dneve zapored, igre, opravila in koledar.</li>
-      <li>☀️ <strong>Moj dan:</strong> Prava ura, odštevalnik, opravila in koledar.</li>
-      <li>🎡 <strong>Igrišče:</strong> Igre za zabavo, tudi dvoboj za dva. Najdeš ga na zemljevidu. Zvezdice dobiš samo za naloge.</li>
-      <li>⭐ <strong>Zvezdice:</strong> Število vseh pravilnih odgovorov. Več kot rešiš, več jih imaš!</li>
-      <li>🏆 <strong>Nagrade:</strong> Tu so tvoje sličice in značke. Sličico dobiš za vsakih 10 zvezdic, značko za vsako opravljeno stopnjo.</li>
-      <li>🔥 <strong>Dnevi zapored:</strong> Vsak dan zberi 5 pravilnih odgovorov.</li>
-      <li>🗣️ <strong>Branje:</strong> Naloge ti lahko preberemo na glas. Vklopiš ga zgoraj v meniju.</li>
-      <li>🔊 <strong>Zvok:</strong> S tem gumbom utišaš vse, tudi branje.</li>
+      <li><Icon name="map" className="inline-icon" /> <strong>Zemljevid:</strong> Izberi otok, igraj ali ponovi lekcijo.</li>
+      <li><Icon name="wardrobe" className="inline-icon" /> <strong>Tikina omara:</strong> Nova oblačila dobiš z zvezdicami, za opravljene stopnje, dneve zapored, igre, opravila in koledar.</li>
+      <li><Icon name="day" className="inline-icon" /> <strong>Moj dan:</strong> Prava ura, odštevalnik, opravila in koledar.</li>
+      <li><Icon name="playground" className="inline-icon" /> <strong>Igrišče:</strong> Igre za zabavo, tudi dvoboj za dva. Zvezdice dobiš samo za naloge.</li>
+      <li><Icon name="star" className="inline-icon" /> <strong>Zvezdice:</strong> Število vseh pravilnih odgovorov. Več kot rešiš, več jih imaš!</li>
+      <li><Icon name="rewards" className="inline-icon" /> <strong>Nagrade:</strong> Tu so tvoje sličice in značke. Sličico dobiš za vsakih 10 zvezdic, značko za vsako opravljeno stopnjo.</li>
+      <li><Icon name="flame" className="inline-icon" /> <strong>Dnevi zapored:</strong> Vsak dan zberi 5 pravilnih odgovorov.</li>
+      <li><Icon name="read" className="inline-icon" /> <strong>Branje:</strong> Naloge ti lahko preberemo na glas. Vklopiš ga zgoraj v meniju.</li>
+      <li><Icon name="sound" className="inline-icon" /> <strong>Zvok:</strong> S tem gumbom utišaš vse, tudi branje.</li>
       <li>🔁 <strong>Ponovimo:</strong> Naloga, ki prej ni uspela. Ko jo rešiš v prvem poskusu, se ne vrne več.</li>
       <li>
-        <span className="inline-icon"><SwitchPlayerIcon size={16} /></span>{' '}
-        <strong>Zamenjaj igralca:</strong> Tvoj napredek ostane shranjen na tej napravi.
+        <Icon name="swap" className="inline-icon" />{' '}
+        <strong>Zamenjaj igralca:</strong> Na zemljevidu tapni svoje ime. Tvoj napredek ostane shranjen na tej napravi.
       </li>
     </ul>
 
     <h3>Kako napredovati?</h3>
     <p>
       Za naslednjo stopnjo zbiraj <strong>pravilne odgovore</strong> na svoji najvišji stopnji. Koliko jih
-      potrebuješ, piše pod gumbom Preveri. Napačen odgovor ti ne vzame ničesar. Če se zmotiš dvakrat, ti Tika pomaga do odgovora.
+      še potrebuješ, kaže vrstica na vrhu naloge. Napačen odgovor ti ne vzame ničesar. Če se zmotiš dvakrat, ti Tika pomaga do odgovora.
     </p>
 
     <h3>Vadba nižjih stopenj 🔁</h3>

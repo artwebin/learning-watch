@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { GEAR_ART, PLUMAGE, SCENES } from '../components/gearArt';
+import { SCENES } from '../components/art/scenes';
+import { GEAR_ART, PLUMAGE } from '../components/gearArt';
 import { FIRST_GEAR, GEAR, nextGear, ownedGear, randomOutfit, SLOTS } from './outfit';
 import { newProgress, type Progress } from './progress';
 

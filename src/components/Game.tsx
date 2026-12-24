@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { daysCounted, PHASE_NAMES, PHASE_TITLES, taskQuestion } from '../content';
+import { daysCounted, PHASE_NAMES, PHASE_THEMES, PHASE_TITLES, PLACES, taskQuestion } from '../content';
 import { audio } from '../engine/audioEngine';
 import { faceTime, minutesMoved, type Time } from '../engine/clockMath';
 import { diagnose, helpGuide, lessonGuide } from '../engine/coach';
 import {
   createTask, DURATION_PHASE, EXACT_PHASE, formatTime, isCorrect, isUnlocked, MIXED_PHASE, PHASES, SPEEDRUN_PHASE, SPOKEN_PHASE,
-  spokenAnswer, stageNumber, WINS_TO_UNLOCK, type Phase,
+  spokenAnswer, stageNumber, type Phase,
 } from '../engine/gameEngine';
-import { nextGear, type Outfit } from '../engine/outfit';
+import { nextGear, ownedGear, type Outfit } from '../engine/outfit';
 import {
   applyWin, clearMistake, countCorrect, currentStreak, DAILY_GOAL, dayKey, markLesson, needsLesson,
   recordFirstAnswer, recordGame, recordMistake, type Progress,
@@ -20,16 +20,22 @@ import { useNow } from '../hooks/useNow';
 import { useSpeedrun } from '../hooks/useSpeedrun';
 import type { Profile } from '../lib/profiles';
 import { speak, stopSpeaking, useCanSpeak } from '../lib/speech';
+import { Icon } from './art/icons';
+import { IslandArt } from './art/IslandArt';
+import { Scenery } from './art/Scenery';
 import { Clock } from './Clock';
 import { MyDay, type DayTab } from './day/MyDay';
-import { LegendPanel, RewardModal, RewardsPanel, SpeedrunEndModal, SpeedrunStartModal, VoiceHelpPanel } from './GameModals';
+import { LegendPanel, RewardModal, Rewards, SpeedrunEndModal, SpeedrunStartModal, VoiceHelpPanel } from './GameModals';
 import { GuidePanel, TikaSays } from './GuidePanel';
-import { Tika } from './Tika';
+import { Hub, type HubTab } from './Hub';
 import { Playground } from './play/Playground';
-import { BigButton, Modal, SwitchPlayerIcon } from './ui';
+import { StageProgress } from './StageProgress';
+import { Tika } from './Tika';
+import { BigButton, Modal } from './ui';
+import { Wardrobe } from './Wardrobe';
 import { WorldMap } from './WorldMap';
 
-type OpenModal = 'map' | 'playground' | 'day' | 'badges' | 'legend' | 'voiceHelp' | null;
+type OpenPanel = 'legend' | 'voiceHelp' | null;
 
 /** Phases where counting minutes is the point, so the ring starts switched on. */
 const RING_PHASES: readonly Phase[] = [3, 4, EXACT_PHASE];
@@ -74,7 +80,11 @@ export const Game = ({
   const [choice, setChoice] = useState<Time | null>(null);
   const [feedback, setFeedback] = useState<'idle' | 'success' | 'fail'>('idle');
   const [fails, setFails] = useState(0);
-  const [modal, setModal] = useState<OpenModal>('map');
+  /** Place in the main menu; null while the child solves tasks. */
+  const [tab, setTab] = useState<HubTab | null>('map');
+  /** Window with instructions, over anything else. */
+  const [panel, setPanel] = useState<OpenPanel>(null);
+  const inTask = tab === null && panel === null;
   const [reward, setReward] = useState<Reward | null>(null);
   /** The place Tika walks from on the map after a new one has opened. */
   const [arrivingFrom, setArrivingFrom] = useState<Phase | null>(null);
@@ -132,7 +142,7 @@ export const Game = ({
         reward.streak && 'Današnji cilj je dosežen!',
       ].filter(Boolean).join(' ');
     }
-    if (modal !== null) return '';
+    if (!inTask) return '';
     if (isSpeedrun && speedrun.status !== 'playing') return '';
     if (run) return guide.text;
     if (feedback === 'fail') return '';
@@ -150,7 +160,7 @@ export const Game = ({
     return stopSpeaking;
   }, [speech, task, run?.misses]);
 
-  const canOfferHelp = modal === null && !reward && !run && !tip && feedback === 'idle' && !isSpeedrun;
+  const canOfferHelp = inTask && !reward && !run && !tip && feedback === 'idle' && !isSpeedrun;
   useEffect(() => {
     if (!canOfferHelp) return;
     const timer = setTimeout(
@@ -177,7 +187,7 @@ export const Game = ({
   /** Goes to a place on the map; the first time with a lesson. */
   const enter = (next: Phase, withLesson = needsLesson(progress, next)) => {
     if (!isUnlocked(next, maxUnlockedPhase)) return;
-    setModal(null);
+    setTab(null);
     if (next !== phase) {
       updateProgress(p => ({ ...p, currentPhase: next }));
       speedrun.reset();
@@ -187,16 +197,17 @@ export const Game = ({
     if (withLesson) startLesson(next);
   };
 
-  const openMap = () => {
+  const goTo = (next: HubTab) => {
     if (isSpeedrun) speedrun.reset();
+    if (tab === 'wardrobe' && next !== tab) onWardrobeSeen();
     setArrivingFrom(null);
-    setModal('map');
+    setDayTab('now');
+    setTab(next);
   };
 
-  const openDay = (tab: DayTab) => {
-    if (isSpeedrun) speedrun.reset();
-    setDayTab(tab);
-    setModal('day');
+  const openCountdown = () => {
+    goTo('day');
+    setDayTab('countdown');
   };
 
   const closeReward = () => {
@@ -204,7 +215,7 @@ export const Game = ({
     setReward(null);
     if (!opened) return;
     setArrivingFrom(PHASES[PHASES.indexOf(opened) - 1]);
-    setModal('map');
+    setTab('map');
   };
 
   const startHelp = () => {
@@ -233,7 +244,7 @@ export const Game = ({
 
   const toggleReadAloud = () => {
     if (!canSpeak) {
-      setModal('voiceHelp');
+      setPanel('voiceHelp');
       return;
     }
     onReadAloudChange(!readAloud);
@@ -330,45 +341,93 @@ export const Game = ({
   };
   const counter = action?.type === 'minute' ? `${run?.time.minute} min`
     : action?.type === 'advance' ? `${moved > 0 ? '+' : ''}${moved} min`.replace('-', '−') : null;
-  const winsNeeded = WINS_TO_UNLOCK[phase];
-  const showUnlockProgress = phase === maxUnlockedPhase;
   const today = dayKey(new Date());
   const doneToday = progress.days[today] ?? 0;
   const streak = currentStreak(progress.days, today);
   const gearGoal = nextGear(progress);
 
-  return (
-    <div className="app-container">
-      <nav className="system-menu" aria-label="Meni">
-        {countdown.running && <CountdownChip endsAt={countdown.running.endsAt} onClick={() => openDay('countdown')} />}
-        <button type="button" className="menu-btn menu-help" onClick={() => setModal('legend')} disabled={modal !== null} title="Pomoč in navodila" aria-label="Pomoč in navodila">?</button>
-        <button type="button" className="menu-btn menu-badges" onClick={() => setModal('badges')} disabled={modal !== null} title="Moje nagrade" aria-label="Moje nagrade">🏆</button>
-        <button
-          type="button"
-          className={`menu-btn menu-read ${readAloud ? 'on' : ''}`}
-          onClick={toggleReadAloud}
-          disabled={modal !== null && !canSpeak}
-          aria-pressed={readAloud}
-          title={readAloud ? 'Izklopi glasno branje' : 'Vklopi glasno branje'}
-          aria-label="Glasno branje"
-        >
-          🗣️
-        </button>
-        <button
-          type="button"
-          className="menu-btn menu-sound"
-          onClick={() => onMutedChange(!muted)}
-          aria-pressed={!muted}
-          title={muted ? 'Vklopi zvok' : 'Izklopi zvok'}
-          aria-label="Zvok"
-        >
-          {muted ? '🔇' : '🔊'}
-        </button>
-        <button type="button" className="menu-btn menu-switch" onClick={onSwitchPlayer} title="Zamenjaj igralca" aria-label="Zamenjaj igralca">
-          <SwitchPlayerIcon size={22} />
-        </button>
-      </nav>
+  /** The same in the tasks and in the main menu. */
+  const tools = (
+    <>
+      {countdown.running && <CountdownChip endsAt={countdown.running.endsAt} onClick={openCountdown} />}
+      <button type="button" className="tool tool-help" onClick={() => setPanel('legend')} title="Pomoč in navodila" aria-label="Pomoč in navodila"><Icon name="help" /></button>
+      <button
+        type="button"
+        className={`tool ${readAloud ? 'on' : ''}`}
+        onClick={toggleReadAloud}
+        aria-pressed={readAloud}
+        title={readAloud ? 'Izklopi glasno branje' : 'Vklopi glasno branje'}
+        aria-label="Glasno branje"
+      >
+        <Icon name="read" />
+      </button>
+      <button
+        type="button"
+        className="tool"
+        onClick={() => onMutedChange(!muted)}
+        aria-pressed={!muted}
+        title={muted ? 'Vklopi zvok' : 'Izklopi zvok'}
+        aria-label="Zvok"
+      >
+        <Icon name={muted ? 'muted' : 'sound'} />
+      </button>
+    </>
+  );
 
+  const hub = tab && (
+    <Hub
+      profile={profile}
+      tab={tab}
+      newGear={ownedGear(progress).filter(g => !profile.seenGear.includes(g.id)).length}
+      onGo={goTo}
+      onSwitchPlayer={() => {
+        if (tab === 'wardrobe') onWardrobeSeen();
+        onSwitchPlayer();
+      }}
+      tools={tools}
+    >
+      {tab === 'map' && (
+        <WorldMap
+          profile={profile}
+          arrivingFrom={arrivingFrom}
+          onPlay={next => enter(next)}
+          onLesson={next => enter(next, true)}
+          onSay={say}
+        />
+      )}
+      {tab === 'playground' && (
+        <Playground
+          profile={profile}
+          rivals={rivals}
+          onSay={say}
+          onResult={(key, result) => earn(p => recordGame(p, key, result))}
+        />
+      )}
+      {tab === 'day' && <MyDay key={dayTab} profile={profile} countdown={countdown} firstTab={dayTab} onSay={say} onEarn={earn} />}
+      {tab === 'wardrobe' && <Wardrobe profile={profile} onChange={onOutfitChange} />}
+      {tab === 'rewards' && <Rewards profile={profile} />}
+    </Hub>
+  );
+
+  const tasks = !tab && (
+    <div className="game-screen">
+      <Scenery theme={PHASE_THEMES[phase]} />
+      <header className="game-bar">
+        <button type="button" className="to-map" onClick={() => goTo('map')} disabled={isBusy} aria-label="Zemljevid">
+          <Icon name="map" /><span>Zemljevid</span>
+        </button>
+        <div className="game-place">
+          <IslandArt phase={phase} />
+          <div>
+            <strong><span className="stage-number">{stageNumber(phase)}</span><span className="game-place-name">{PLACES[phase].name}</span></strong>
+            <StageProgress progress={progress} phase={phase} />
+          </div>
+        </div>
+        <span className="stat" title="Zvezdice"><Icon name="star" />{progress.score}</span>
+        <div className="tools">{tools}</div>
+      </header>
+
+      <div className="app-container">
       <div className="clock-column">
         <div className={`clock-wrapper ${feedback === 'success' ? 'animate-pop' : feedback === 'fail' ? 'animate-shake' : ''}`}>
           {guideClock ? <Clock {...guideClock} /> : (
@@ -417,19 +476,6 @@ export const Game = ({
       </div>
 
       <div className="info-column game-info">
-        <header className="game-header">
-          <div className="badge">
-            <span className="emoji">{profile.avatar}</span>
-            <span className="badge-text">{profile.name}</span>
-            <span className="divider" />
-            <span className="emoji">⭐</span>
-            <span>{progress.score}</span>
-          </div>
-          <button type="button" className="badge map-btn" onClick={openMap} disabled={isBusy}>
-            🗺️ Stopnja {stageNumber(phase)}
-          </button>
-        </header>
-
         <main className={`instruction-card ${run || tip ? 'guided' : ''}`}>
           {run?.kind !== 'lesson' && (
             <>
@@ -520,14 +566,11 @@ export const Game = ({
 
             {!isSpeedrun && (
               <p className="unlock-progress">
-                {showUnlockProgress && (
-                  <span>Nova stopnja: {Math.min(progress.phaseWins[phase] ?? 0, winsNeeded)} / {winsNeeded}</span>
-                )}
                 <span>
-                  🔥 {doneToday < DAILY_GOAL ? `Danes: ${doneToday} / ${DAILY_GOAL}`
+                  <Icon name="flame" /> {doneToday < DAILY_GOAL ? `Danes: ${doneToday} / ${DAILY_GOAL}`
                     : streak > 1 ? `${daysCounted(streak)} zapored` : 'Danes opravljeno!'}
                 </span>
-                {gearGoal && <span>👒 Novo oblačilo: še {gearGoal.left} ⭐</span>}
+                {gearGoal && <span><Icon name="wardrobe" /> Novo oblačilo: še {gearGoal.left} <Icon name="star" /></span>}
               </p>
             )}
             {isSpeedrun && speedrun.status === 'playing' && (
@@ -539,8 +582,9 @@ export const Game = ({
           </div>
         )}
       </div>
+      </div>
 
-      {isSpeedrun && modal === null && speedrun.status === 'idle' && (
+      {isSpeedrun && inTask && speedrun.status === 'idle' && (
         <SpeedrunStartModal
           highscore={progress.speedrunHighscore}
           onStart={startSpeedrun}
@@ -555,43 +599,14 @@ export const Game = ({
           onExit={() => enter(MIXED_PHASE)}
         />
       )}
+    </div>
+  );
 
-      {modal === 'map' && (
-        <WorldMap
-          profile={profile}
-          arrivingFrom={arrivingFrom}
-          onPlay={next => enter(next)}
-          onLesson={next => enter(next, true)}
-          onOutfitChange={onOutfitChange}
-          onWardrobeSeen={onWardrobeSeen}
-          onPlayground={() => setModal('playground')}
-          onMyDay={() => openDay('now')}
-          onSwitchPlayer={onSwitchPlayer}
-          onSay={say}
-        />
-      )}
-      {modal === 'playground' && (
-        <Playground
-          profile={profile}
-          rivals={rivals}
-          onSay={say}
-          onResult={(key, result) => earn(p => recordGame(p, key, result))}
-          onClose={openMap}
-        />
-      )}
-      {modal === 'day' && (
-        <MyDay
-          profile={profile}
-          countdown={countdown}
-          firstTab={dayTab}
-          onSay={say}
-          onEarn={earn}
-          onClose={openMap}
-        />
-      )}
-      {modal === 'badges' && <RewardsPanel profile={profile} onClose={() => setModal(null)} />}
-      {modal === 'legend' && <LegendPanel onClose={() => setModal(null)} />}
-      {modal === 'voiceHelp' && <VoiceHelpPanel onClose={() => setModal(null)} />}
+  return (
+    <>
+      {hub || tasks}
+      {panel === 'legend' && <LegendPanel onClose={() => setPanel(null)} />}
+      {panel === 'voiceHelp' && <VoiceHelpPanel onClose={() => setPanel(null)} />}
       {reward && <RewardModal reward={reward} outfit={profile.outfit} onOutfitChange={onOutfitChange} onClose={closeReward} />}
       {countdown.finished && (
         <Modal label="Čas je potekel" onTop>
@@ -601,7 +616,7 @@ export const Game = ({
           <BigButton variant="success" onClick={countdown.dismiss}>V redu</BigButton>
         </Modal>
       )}
-    </div>
+    </>
   );
 };
 

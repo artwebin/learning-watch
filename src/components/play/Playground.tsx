@@ -2,7 +2,10 @@ import { useState } from 'react';
 import type { Outfit } from '../../engine/outfit';
 import type { GameKey } from '../../engine/progress';
 import type { Profile } from '../../lib/profiles';
-import { PlayScreen } from '../ui';
+import { GameArt, type GameId } from '../art/GameArt';
+import { Scenery } from '../art/Scenery';
+import { TikaSays } from '../GuidePanel';
+import { HubScreen, PlayScreen } from '../ui';
 import { Duel } from './Duel';
 import { Memory } from './Memory';
 import { SortDay } from './SortDay';
@@ -17,8 +20,6 @@ export interface GameProps {
   onResult: (key: GameKey, result: number) => void;
 }
 
-type GameId = 'memory' | 'sense' | 'day' | 'duel';
-
 const GAMES: { id: GameId; emoji: string; title: string; note: string }[] = [
   { id: 'memory', emoji: '🃏', title: 'Spomin', note: 'Poišči uro in čas, ki spadata skupaj.' },
   { id: 'sense', emoji: '⏱️', title: 'Občutek za čas', note: 'Koliko časa je 10 sekund? Ugani brez ure!' },
@@ -29,11 +30,10 @@ const GAMES: { id: GameId; emoji: string; title: string; note: string }[] = [
 interface Props extends Omit<GameProps, 'outfit'> {
   /** Other children on this device, who can join a duel. */
   rivals: Profile[];
-  onClose: () => void;
 }
 
 /** Games for fun: nothing here gives stars or unlocks a stage. */
-export const Playground = ({ profile, rivals, onSay, onResult, onClose }: Props) => {
+export const Playground = ({ profile, rivals, onSay, onResult }: Props) => {
   const [game, setGame] = useState<GameId | null>(null);
   const props: GameProps = { profile, outfit: profile.outfit, onSay, onResult };
   const back = () => setGame(null);
@@ -41,22 +41,31 @@ export const Playground = ({ profile, rivals, onSay, onResult, onClose }: Props)
   if (game === 'duel') return <Duel profile={profile} rivals={rivals} onExit={back} />;
 
   const chosen = GAMES.find(g => g.id === game);
+  if (chosen) {
+    return (
+      <PlayScreen title={`${chosen.emoji} ${chosen.title}`} onBack={back}>
+        {game === 'memory' && <Memory {...props} />}
+        {game === 'sense' && <TimeSense {...props} />}
+        {game === 'day' && <SortDay {...props} />}
+      </PlayScreen>
+    );
+  }
+
   return (
-    <PlayScreen title={chosen ? `${chosen.emoji} ${chosen.title}` : '🎡 Igrišče'} onBack={chosen ? back : onClose}>
-      {game === 'memory' && <Memory {...props} />}
-      {game === 'sense' && <TimeSense {...props} />}
-      {game === 'day' && <SortDay {...props} />}
-      {!chosen && (
-        <div className="play-menu">
-          {GAMES.map(({ id, emoji, title, note }) => (
-            <button type="button" key={id} className="play-card" onClick={() => { setGame(id); onSay(`${title}. ${note}`); }}>
-              <span className="play-card-emoji" aria-hidden="true">{emoji}</span>
+    <>
+      <Scenery theme="warm" />
+      <HubScreen title="Igrišče" className="playground">
+        <TikaSays outfit={profile.outfit} text="Izberi igro in se zabavaj!" happy />
+        <div className="game-cards">
+          {GAMES.map(({ id, title, note }) => (
+            <button type="button" key={id} className="game-card" onClick={() => { setGame(id); onSay(`${title}. ${note}`); }}>
+              <GameArt game={id} />
               <strong>{title}</strong>
               <span>{note}</span>
             </button>
           ))}
         </div>
-      )}
-    </PlayScreen>
+      </HubScreen>
+    </>
   );
 };

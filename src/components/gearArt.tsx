@@ -429,24 +429,3 @@ export const PLUMAGE: Record<string, Plumage> = {
   rainbow: { body: '', dark: '#7C3AED', belly: '#FFFBEB', marks: '#FCD34D' },
 };
 export const RAINBOW = ['#EF4444', '#F97316', '#FACC15', '#22C55E', '#3B82F6', '#8B5CF6'];
-
-export interface Scene {
-  sky: string;
-  ground: string;
-  /** Emoji with its place in percent and its size relative to the height. */
-  things: [emoji: string, left: number, top: number, size: number][];
-}
-
-export const MEADOW: Scene = {
-  sky: 'linear-gradient(#7DD3FC, #E0F2FE)', ground: '#86D9A4',
-  things: [['☀️', 12, 16, 16], ['☁️', 78, 18, 16], ['🌳', 13, 58, 26], ['🌼', 84, 82, 11], ['🌷', 73, 88, 10]],
-};
-
-export const SCENES: Record<string, Scene> = {
-  beach: { sky: 'linear-gradient(#38BDF8, #BAE6FD)', ground: '#FDE68A', things: [['☀️', 85, 16, 17], ['🌴', 13, 50, 36], ['⛵', 78, 56, 14], ['🐚', 26, 90, 9], ['🦀', 82, 88, 11]] },
-  snow: { sky: 'linear-gradient(#93C5FD, #EFF6FF)', ground: '#FFFFFF', things: [['🏔️', 82, 48, 28], ['🌲', 11, 58, 26], ['❄️', 25, 18, 10], ['❄️', 70, 14, 8], ['⛄', 84, 82, 18]] },
-  space: { sky: 'linear-gradient(#0F172A, #3730A3)', ground: '#64748B', things: [['🪐', 14, 24, 22], ['🌍', 84, 22, 18], ['✨', 30, 12, 8], ['🚀', 84, 62, 20], ['⭐', 12, 60, 8]] },
-  castle: { sky: 'linear-gradient(#F0ABFC, #FCE7F3)', ground: '#6CC98D', things: [['🏰', 18, 48, 40], ['🌈', 82, 24, 24], ['🦄', 84, 78, 20]] },
-  disco: { sky: 'linear-gradient(#4C1D95, #DB2777)', ground: '#1F2937', things: [['🪩', 50, 8, 16], ['🎵', 15, 28, 13], ['🎶', 85, 26, 14], ['🔊', 12, 76, 20], ['🎹', 86, 80, 18]] },
-  autumn: { sky: 'linear-gradient(#FDBA74, #FEF3C7)', ground: '#B45309', things: [['🍁', 15, 20, 13], ['🍂', 82, 16, 13], ['🌳', 12, 56, 28], ['🦔', 82, 84, 14], ['🍄', 24, 88, 10]] },
-};

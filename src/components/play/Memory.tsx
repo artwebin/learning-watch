@@ -7,6 +7,7 @@ import { isGameRecord } from '../../engine/progress';
 import { spokenTime } from '../../engine/slovenianTime';
 import { Clock } from '../Clock';
 import { TikaSays } from '../GuidePanel';
+import { Tika } from '../Tika';
 import { BigButton } from '../ui';
 import type { GameProps } from './Playground';
 
@@ -116,7 +117,7 @@ export const Memory = ({ profile, outfit, onSay, onResult }: GameProps) => {
               aria-label={isOpen ? text : `Karta ${i + 1}`}
               onClick={() => turn(i)}
             >
-              {!isOpen ? <span className="memory-back" aria-hidden="true">🦉</span>
+              {!isOpen ? <span className="memory-back"><Tika /></span>
                 : card.label ? <span className="memory-label">{card.label}</span>
                 : <Clock time={card.time} />}
             </button>

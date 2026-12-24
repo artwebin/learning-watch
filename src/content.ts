@@ -1,3 +1,4 @@
+import type { ThemeName } from './components/art/Scenery';
 import { formatTime, type Phase, type Task } from './engine/gameEngine';
 import type { Gear, Slot } from './engine/outfit';
 import { spokenTime } from './engine/slovenianTime';
@@ -36,36 +37,42 @@ export const PHASE_NAMES: Record<Phase, string> = {
 };
 
 /** Places on the map of Tika's world. */
-export const PLACES: Record<Phase, { name: string; emoji: string; around: string }> = {
-  1: { name: 'Vas polnih ur', emoji: '🏡', around: '🌳' },
-  2: { name: 'Polovični most', emoji: '🌉', around: '🌼' },
-  3: { name: 'Sadovnjak četrtink', emoji: '🍎', around: '🐿️' },
-  10: { name: 'Klepetavi gozd', emoji: '🌲', around: '🦜' },
-  4: { name: 'Reka minut', emoji: '🛶', around: '🐟' },
-  11: { name: 'Gora natančnosti', emoji: '⛰️', around: '🦅' },
-  5: { name: 'Otok 24 ur', emoji: '🏝️', around: '🐬' },
-  6: { name: 'Digitalno mesto', emoji: '🏙️', around: '🚕' },
-  7: { name: 'Grad zgodb', emoji: '🏰', around: '🐉' },
-  12: { name: 'Železnica časa', emoji: '🚂', around: '🌵' },
-  13: { name: 'Letališče odhodov', emoji: '🛫', around: '🧳' },
-  8: { name: 'Sejem vseh ur', emoji: '🎪', around: '🎈' },
-  9: { name: 'Dirkališče', emoji: '🏁', around: '🏎️' },
+export const PLACES: Record<Phase, { name: string }> = {
+  1: { name: 'Vas polnih ur' },
+  2: { name: 'Polovični most' },
+  3: { name: 'Sadovnjak četrtink' },
+  10: { name: 'Klepetavi gozd' },
+  4: { name: 'Reka minut' },
+  11: { name: 'Gora natančnosti' },
+  5: { name: 'Otok 24 ur' },
+  6: { name: 'Digitalno mesto' },
+  7: { name: 'Grad zgodb' },
+  12: { name: 'Železnica časa' },
+  13: { name: 'Letališče odhodov' },
+  8: { name: 'Sejem vseh ur' },
+  9: { name: 'Dirkališče' },
 };
 
-export const BADGES: { phase: Phase; title: string; emoji: string }[] = [
-  { phase: 1, title: 'Urni Detektiv', emoji: '🕐' },
-  { phase: 2, title: 'Mojster Polovičk', emoji: '🕧' },
-  { phase: 3, title: 'Kralj Četrtink', emoji: '🕓' },
-  { phase: 10, title: 'Mojster Besed', emoji: '💬' },
-  { phase: 4, title: 'Minutni Junak', emoji: '⏱️' },
-  { phase: 11, title: 'Lovec Minut', emoji: '🎯' },
-  { phase: 5, title: 'Vojaški Časovnik', emoji: '🌍' },
-  { phase: 6, title: 'Digitalni Genij', emoji: '📱' },
-  { phase: 7, title: 'Bralec Zgodb', emoji: '📖' },
-  { phase: 12, title: 'Merilec Časa', emoji: '⏳' },
-  { phase: 13, title: 'Kapitan Odhodov', emoji: '🛫' },
-  { phase: 8, title: 'Doktor Časa', emoji: '🎓' },
-  { phase: 9, title: 'Hitrostni Prvak', emoji: '⚡' },
+/** Landscape behind the tasks of a place. */
+export const PHASE_THEMES: Record<Phase, ThemeName> = {
+  1: 'meadow', 2: 'meadow', 3: 'meadow', 10: 'forest', 4: 'sea', 11: 'mountain', 5: 'sea',
+  6: 'city', 7: 'castle', 12: 'desert', 13: 'meadow', 8: 'evening', 9: 'warm',
+};
+
+export const BADGES: { phase: Phase; title: string }[] = [
+  { phase: 1, title: 'Urni Detektiv' },
+  { phase: 2, title: 'Mojster Polovičk' },
+  { phase: 3, title: 'Kralj Četrtink' },
+  { phase: 10, title: 'Mojster Besed' },
+  { phase: 4, title: 'Minutni Junak' },
+  { phase: 11, title: 'Lovec Minut' },
+  { phase: 5, title: 'Vojaški Časovnik' },
+  { phase: 6, title: 'Digitalni Genij' },
+  { phase: 7, title: 'Bralec Zgodb' },
+  { phase: 12, title: 'Merilec Časa' },
+  { phase: 13, title: 'Kapitan Odhodov' },
+  { phase: 8, title: 'Doktor Časa' },
+  { phase: 9, title: 'Hitrostni Prvak' },
 ];
 
 /** What the child has to do, as one sentence: shown in parts on screen and read aloud whole. */

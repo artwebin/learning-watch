@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Scenery } from './art/Scenery';
 
 interface ButtonProps {
   children: ReactNode;
@@ -53,11 +54,19 @@ export const Panel = ({ title, note, wide, onClose, children }: {
   </div>
 );
 
-/** Whole screen with a way back, for everything that isn't a task. */
+/** One of the places in the main menu, beside the navigation. */
+export const HubScreen = ({ title, className = '', children }: {
+  title: string; className?: string; children: ReactNode;
+}) => (
+  <section className={`play-body ${className}`} aria-label={title}>{children}</section>
+);
+
+/** Whole screen with a way back, for a game that needs all the room. */
 export const PlayScreen = ({ title, className = '', onBack, children }: {
   title: string; className?: string; onBack: () => void; children: ReactNode;
 }) => (
   <div className={`play-screen ${className}`} role="dialog" aria-modal="true" aria-label={title}>
+    <Scenery theme="warm" />
     <header className="play-header">
       <button type="button" className="play-back" onClick={onBack}>← Nazaj</button>
       <h1>{title}</h1>
@@ -66,10 +75,3 @@ export const PlayScreen = ({ title, className = '', onBack, children }: {
   </div>
 );
 
-export const SwitchPlayerIcon = ({ size }: { size: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-    <polyline points="16 17 21 12 16 7" />
-    <line x1="21" y1="12" x2="9" y2="12" />
-  </svg>
-);

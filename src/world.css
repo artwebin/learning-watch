@@ -1,0 +1,480 @@
+/* The world around the tasks: landscapes, main menu, map, and the bar above a task. */
+
+.icon { display: inline-block; flex-shrink: 0; width: 1.5em; height: 1.5em; vertical-align: -0.35em; }
+.island-art { display: block; width: 100%; overflow: visible; }
+
+.scenery {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: linear-gradient(var(--sky-top), var(--sky-bottom) 75%);
+}
+
+.scenery svg { display: block; width: 100%; height: 100%; }
+.scenery .drift path { animation: drift 40s ease-in-out infinite alternate; }
+@keyframes drift { from { transform: translateX(-30px); } to { transform: translateX(60px); } }
+
+/* --- Main menu --- */
+.hub {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr);
+  grid-template-areas: 'nav header' 'nav main';
+  height: 100vh;
+  height: 100dvh;
+}
+
+.hub-map { background: linear-gradient(#6FD0F2, #3FB1E5); }
+
+.hub-nav {
+  grid-area: nav;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(0.4rem, 1.6vh, 1rem);
+  margin: 0.75rem 0 0.75rem 0.75rem;
+  padding: 0.75rem 0.6rem;
+  border-radius: 2rem;
+  background: white;
+  box-shadow: 0 6px 0 rgba(30,27,75,0.12);
+}
+
+.hub-nav button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  width: 6.5rem;
+  min-height: 48px;
+  padding: clamp(0.35rem, 1.4vh, 0.9rem) 0.25rem;
+  border: none;
+  border-radius: 1.4rem;
+  background: none;
+  color: var(--text-dark);
+  font: 700 1.05rem 'Baloo 2', sans-serif;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.hub-nav .icon { width: clamp(2rem, 6.5vh, 3.4rem); height: clamp(2rem, 6.5vh, 3.4rem); transition: transform 0.2s; }
+.hub-nav button:hover .icon { transform: translateY(-3px) rotate(-4deg); }
+.hub-nav .selected { background: #DDE3FF; color: #3730A3; box-shadow: inset 0 0 0 3px #A5B0FA; }
+.hub-nav .selected .icon { transform: scale(1.08); }
+.hub-nav .new-count { position: absolute; top: 0.2rem; right: 0.9rem; border: 2px solid white; box-sizing: content-box; }
+
+.hub-header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.75rem 1rem 0.5rem;
+}
+
+.hub-main { grid-area: main; position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+.player-chip,
+.stat,
+.goal,
+.to-map,
+.game-place {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 3.4rem;
+  padding: 0 1.1rem;
+  border: none;
+  border-radius: 100px;
+  background: white;
+  box-shadow: 0 4px 0 rgba(30,27,75,0.12);
+  color: var(--text-dark);
+  font: 700 1.2rem 'Baloo 2', sans-serif;
+  white-space: nowrap;
+}
+
+.player-chip { min-width: 0; padding-left: 0.4rem; cursor: pointer; }
+.player-chip > .icon { width: 1.1rem; height: 1.1rem; color: #6D75A8; }
+.player-avatar { display: grid; place-items: center; flex-shrink: 0; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: #DDE3FF; font-size: 1.6rem; line-height: 1; }
+.stat { flex-shrink: 0; }
+
+.goal { min-width: 0; padding: 0 1.1rem 0 0.7rem; font-size: 1rem; cursor: pointer; }
+.goal > .tika { flex-shrink: 0; width: 1.9rem; height: 2.7rem; }
+.goal > .tika-scene { width: 3.4rem; border-radius: 0.6rem; }
+.goal-text { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.goal-text > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+
+.track { display: block; height: 12px; border-radius: 6px; background: #DCE2F7; overflow: hidden; }
+.track span { display: block; height: 100%; min-width: 12px; border-radius: 6px; background: linear-gradient(#FFC94D, #FF9F1C); }
+
+.tools { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+
+.tool {
+  display: grid;
+  place-items: center;
+  width: 3.1rem;
+  height: 3.1rem;
+  border: none;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 4px 0 rgba(30,27,75,0.12);
+  font-size: 1.35rem;
+  cursor: pointer;
+}
+
+.tool.on { background: #D6F8E3; box-shadow: 0 0 0 3px var(--btn-success); }
+
+.hub button:focus-visible,
+.game-bar button:focus-visible { outline: 4px solid #1E1B4B; outline-offset: 2px; }
+
+/* --- Map --- */
+.map { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.map-scroll { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: none; }
+
+.map-world {
+  position: relative;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='150'%3E%3Cg fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' opacity='.28'%3E%3Cpath d='M20 34q9-8 18 0t18 0M150 24q9-8 18 0M96 88q9-8 18 0t18 0M196 112q9-8 18 0M34 128q9-8 18 0'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.map-route { position: absolute; inset: 0; }
+.map-route path { fill: none; stroke: white; stroke-opacity: 0.5; stroke-width: 9; stroke-dasharray: 0.1 21; stroke-linecap: round; }
+.map-route .map-route-open { stroke: #FFE27A; stroke-opacity: 1; stroke-width: 12; }
+
+.island {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 0.35rem;
+  transform: translateX(-50%);
+  border: none;
+  background: none;
+  color: var(--text-dark);
+  font: inherit;
+  cursor: pointer;
+}
+
+.island .island-art { transform-origin: 50% 80%; transition: transform 0.25s; }
+.island:hover:not(:disabled) .island-art { transform: translateY(-4px); }
+.island.selected .island-art { transform: scale(1.05); filter: drop-shadow(0 0 7px #FFE27A) drop-shadow(0 0 5px #FFE27A); }
+.island.locked { cursor: default; }
+.island.locked .island-art { filter: saturate(0.35) contrast(0.6) brightness(1.18); }
+.island-lock { position: absolute; top: 34%; width: 3rem; height: 3rem; filter: drop-shadow(0 3px 0 rgba(30,27,75,0.2)); }
+
+.island-label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  max-width: 100%;
+  margin-top: -0.7em;
+  padding: 0.25em 0.8em 0.25em 0.3em;
+  border-radius: 1.2rem;
+  background: white;
+  box-shadow: 0 4px 0 rgba(30,27,75,0.14);
+  text-align: left;
+}
+
+.locked .island-label { background: #E6F3FB; color: #44527A; }
+.selected .island-label { background: #FFF3C4; }
+.island-label > .icon { position: absolute; top: -0.65em; right: -0.85em; width: 1.6em; height: 1.6em; }
+.island-name { display: flex; flex-direction: column; min-width: 0; font-size: 0.82em; font-weight: 700; line-height: 1.15; }
+.island-name strong { font: 700 1.28em/1.1 'Baloo 2', sans-serif; }
+
+.stage-number {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.8em;
+  height: 1.8em;
+  border-radius: 50%;
+  background: var(--primary);
+  color: white;
+  font: 700 1.05em 'Baloo 2', sans-serif;
+}
+
+.stage-number.finished { background: #FFC928; color: #5B3A00; }
+.locked .stage-number { background: #A9B8D6; color: #1E1B4B; }
+
+.map-tika {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  transition: left 1s ease-in-out, top 1s ease-in-out;
+}
+
+.sea-thing { position: absolute; transform: translate(-50%, -50%); animation: bob 5s ease-in-out infinite alternate; }
+@keyframes bob { from { margin-top: -5px; } to { margin-top: 5px; } }
+
+.map-dock {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: calc(100% - 2rem);
+  max-width: 960px;
+  margin: 0 auto 0.75rem;
+  padding: 0.7rem 0.9rem 0.7rem 1.5rem;
+  border-radius: 1.75rem;
+  background: white;
+  box-shadow: 0 6px 0 rgba(30,27,75,0.14);
+}
+
+.dock-place { flex: 1.2; display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 0.3rem 0.75rem; min-width: 0; font-weight: 700; }
+.dock-place strong { font: 700 1.4rem/1.1 'Baloo 2', sans-serif; }
+.dock-place > span { font-size: 0.95rem; }
+.dock-place .stage-progress { grid-column: 1 / -1; }
+.stage-progress { display: flex; gap: 4px; width: 100%; }
+.stage-progress span { flex: 1; height: 10px; border-radius: 5px; background: #DCE2F7; }
+.stage-progress b { display: none; }
+.stage-progress .on { background: var(--btn-success); }
+.map-dock .submit-btn { flex: 1; }
+.map-dock .btn-content { padding: 0.7rem 1rem; font-size: 1.7rem; letter-spacing: 1px; transform: translateY(-6px); }
+.map-dock .submit-btn { padding-top: 6px; }
+.map-dock .btn-shadow { top: 6px; }
+
+.map-lesson {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  min-height: 3.4rem;
+  padding: 0 1.2rem;
+  border: 3px solid #C7D0F5;
+  border-radius: 1.4rem;
+  background: var(--primary-soft);
+  color: #3730A3;
+  font: 700 1.15rem 'Baloo 2', sans-serif;
+  cursor: pointer;
+}
+
+/* --- Places in the main menu --- */
+.hub-main .play-body { max-width: 1240px; padding: 0.75rem 1.25rem 1.25rem; }
+.hub-main .tika-says { flex-shrink: 0; align-self: center; grid-template-columns: 4.5rem auto; }
+
+.game-cards { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(190px, 1fr); gap: 1.25rem; max-height: 860px; }
+
+.game-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.6rem 0.6rem 0.9rem;
+  border: none;
+  border-radius: 2rem;
+  background: white;
+  box-shadow: 0 8px 0 rgba(107,63,10,0.18);
+  color: var(--text-dark);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.game-card:hover { transform: translateY(-4px); }
+.game-card strong { margin-top: 0.6rem; font: 700 1.5rem/1.2 'Baloo 2', sans-serif; }
+.game-art { flex: 1 1 0; display: block; width: 100%; height: 0; min-height: 0; border-radius: 1.5rem; }
+.duel-art { display: flex; align-items: flex-end; justify-content: center; gap: 4%; padding: 0.5rem 0 0; background: linear-gradient(90deg, #BFDBFE 50%, #FBCFE8 50%); overflow: hidden; }
+.duel-art .tika { width: 34%; height: 94%; }
+.duel-art .tika:last-child { transform: scaleX(-1); }
+.versus { align-self: center; padding: 0.3rem 0.7rem; border-radius: 100px; background: #FF9F1C; color: #3B1D00; font: 700 1.3rem 'Baloo 2', sans-serif; }
+
+.now-info,
+.countdown-running,
+.calendar-quiz { padding: 1.25rem; border-radius: 2rem; background: rgba(255,255,255,0.9); }
+
+.rewards { display: grid !important; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; align-items: start; }
+
+.reward-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-width: 0;
+  padding: 1.5rem;
+  border-radius: 2rem;
+  background: white;
+  box-shadow: 0 8px 0 rgba(30,27,75,0.1);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.reward-card.album { grid-column: 2; grid-row: 1 / 3; }
+.reward-card .track { flex-shrink: 0; }
+.reward-card h2 { display: flex; align-items: center; gap: 0.5rem; font: 700 1.5rem 'Baloo 2', sans-serif; }
+.reward-card h3 { margin-bottom: 0.4rem; font: 700 1.1rem 'Baloo 2', sans-serif; }
+.reward-card .stat-row { margin: 0; }
+.medals { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 0.9rem 0.6rem; list-style: none; }
+.medals li { display: flex; flex-direction: column; align-items: center; font-size: 0.82rem; line-height: 1.2; text-align: center; }
+.medals strong { margin-top: 0.35rem; font-size: 0.95rem; }
+.medal { position: relative; display: grid; place-items: center; width: 92px; height: 92px; padding: 10px; border: 6px solid #CBD5E1; border-radius: 50%; background: #EEF2F8; overflow: hidden; }
+.medal .island-art { opacity: 0.35; filter: grayscale(1); }
+.medal .icon { position: absolute; width: 2rem; height: 2rem; }
+.earned .medal { border-color: #FFC928; background: #BDE8FA; }
+.earned .medal .island-art { opacity: 1; filter: none; }
+
+.modal-message p .reward-island { width: 11rem; margin: 0.5rem auto 0; }
+
+/* Everything that was won has to fit above the button */
+@media (max-height: 950px) {
+  .modal-message { gap: 0.8rem; padding: 1.5rem; }
+  .modal-message p .reward-island { width: 7.5rem; margin-top: 0.25rem; }
+  .new-gear .tika-scene { width: min(230px, 60vw); }
+}
+
+/* --- Bar above a task --- */
+.game-screen { isolation: isolate; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+.game-screen > .scenery { position: fixed; }
+.game-bar { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.75rem 1rem 0; }
+.to-map { flex-shrink: 0; padding-left: 0.7rem; cursor: pointer; }
+.to-map .icon { font-size: 1.5rem; }
+.game-place { min-width: 0; width: 21rem; padding: 0 1.4rem 0 0.5rem; }
+.game-place .island-art { flex-shrink: 0; width: 3.2rem; }
+.game-place > div { flex: 1; display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.game-place strong { display: flex; align-items: center; gap: 0.4rem; font-size: 1.1rem; font-weight: 600; line-height: 1.2; }
+.game-place .stage-number { width: 1.5rem; height: 1.5rem; font-size: 0.9rem; }
+.game-place-name { overflow: hidden; text-overflow: ellipsis; }
+.game-place .stage-progress { gap: 3px; }
+.game-place .stage-progress span { height: 7px; }
+
+/* --- Start screen --- */
+.start { background: none; isolation: isolate; }
+.start-content { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 860px; margin: auto; }
+.start-hero { display: flex; align-items: flex-end; justify-content: center; gap: 1rem; }
+.start-hero .tika { width: clamp(84px, 16vh, 140px); margin-bottom: -10px; }
+.start-hero h1 { align-self: center; color: white; font: 700 clamp(2.8rem, 8vw, 5.2rem)/1 'Baloo 2', sans-serif; text-shadow: 0 5px 0 #4338CA; -webkit-text-stroke: 10px #4F46E5; paint-order: stroke fill; }
+.start .info-column { width: 100%; }
+.start h2 { font: 700 1.7rem 'Baloo 2', sans-serif; }
+.start .profile-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 210px)); justify-content: center; }
+.start .profile-card { background: var(--primary-soft); box-shadow: 0 6px 0 #C7D0F5; }
+.start .profile-add { background: none; box-shadow: none; }
+.start .profile-avatar { display: flex; align-items: flex-end; justify-content: center; height: 6.2rem; font-size: 4rem; }
+.start .profile-avatar .tika { position: static; width: 56px; margin-left: -0.4rem; }
+.start .profile-name { font: 700 1.4rem 'Baloo 2', sans-serif; }
+.start .profile-plus { align-items: center; color: #6D75C9; font: 700 5rem/1 'Baloo 2', sans-serif; }
+
+/* Narrow phones: a picture beside the words uses the width better than four thin cards */
+@media (max-width: 600px) and (orientation: portrait) {
+  .hub-main .game-cards { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(104px, 1fr); max-height: none; }
+}
+
+@media (max-width: 600px) and (orientation: portrait), (max-height: 800px) and (orientation: landscape) {
+  .playground > .tika-says { display: none; }
+  .hub-main .game-card { display: grid; grid-template: 1fr auto auto 1fr / 45% minmax(0, 1fr); column-gap: 0.9rem; padding: 0.45rem; font-size: 0.95rem; text-align: left; }
+  .game-card .game-art { grid-row: 1 / 5; height: 100%; }
+  .game-card strong { grid-column: 2; grid-row: 2; margin: 0; font-size: 1.3rem; }
+  .game-card > span:last-child { grid-column: 2; grid-row: 3; }
+}
+
+/* Tika's room gets all the height there is */
+@media (min-width: 1000px) and (min-height: 600px) {
+  .hub-main .wardrobe { max-width: 1400px; }
+  .wardrobe-stage > .tika-scene { flex: 1; min-height: 0; max-height: 640px; aspect-ratio: auto; }
+  .gear-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .gear-btn > .tika, .gear-btn .tika-scene { height: 118px; }
+  .slot-tabs button { min-height: 54px; font-size: 1.05rem; }
+}
+
+.now-day { padding: 0.5rem; border-radius: 1.5rem; background: rgba(255,255,255,0.8); }
+.now-day .past { opacity: 0.75; }
+
+/* --- Tablets and small laptops --- */
+@media (max-width: 1180px), (max-height: 720px) {
+  .hub-nav button { width: 5.4rem; font-size: 0.95rem; }
+  .game-place { width: 17rem; }
+}
+
+@media (max-width: 1100px) {
+  .goal { display: none; }
+}
+
+/* --- Upright: the menu moves to the bottom, under the thumbs --- */
+@media (max-width: 900px) and (orientation: portrait) {
+  .hub { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); grid-template-areas: 'header' 'main' 'nav'; }
+  .hub-nav { flex-direction: row; gap: 0.25rem; margin: 0; padding: 0.4rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom)); border-radius: 1.5rem 1.5rem 0 0; box-shadow: 0 -4px 0 rgba(30,27,75,0.08); }
+  .hub-nav button { flex: 1; width: auto; min-width: 0; gap: 0; padding: 0.3rem 0; border-radius: 1.1rem; font-size: clamp(0.78rem, 3.3vw, 1.1rem); }
+  .hub-nav .icon { width: 2.3rem; height: 2.3rem; }
+  .hub-nav .new-count { top: 0; right: 10%; min-width: 1.3rem; height: 1.3rem; font-size: 0.8rem; }
+  .rewards { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .reward-card.album { grid-column: auto; grid-row: auto; }
+  .hub-main .play-body { padding: 0.5rem 0.75rem 1rem; }
+}
+
+@media (max-width: 767px) {
+  .hub-header, .game-bar { gap: 0.4rem; padding: 0.5rem 0.6rem 0.35rem; }
+  .player-chip, .stat, .to-map, .game-place { height: 2.75rem; padding: 0 0.7rem; font-size: 1.05rem; }
+  .player-chip { padding-left: 0.25rem; }
+  .player-avatar { width: 2.2rem; height: 2.2rem; font-size: 1.35rem; }
+  .stat { gap: 0.25rem; }
+  .tools { gap: 0.3rem; }
+  .tool { width: 2.75rem; height: 2.75rem; font-size: 1.15rem; }
+  .to-map span, .stat-streak, .game-place .island-art, .game-place-name { display: none; }
+  .to-map { width: 2.75rem; padding: 0; justify-content: center; }
+  .game-place { flex: 1; width: auto; max-width: 11rem; }
+  .game-place > div { flex-direction: row; align-items: center; justify-content: center; gap: 0.4rem; }
+  .game-place { max-width: 8rem; padding: 0 0.6rem 0 0.4rem; }
+  .game-place .stage-progress { width: auto; }
+  .game-place .stage-progress b { display: inline; }
+  .game-place .stage-progress span { display: none; }
+
+  .map-dock { flex-wrap: wrap; gap: 0.5rem; width: calc(100% - 1.2rem); margin-bottom: 0.6rem; padding: 0.7rem 0.8rem 0.6rem; border-radius: 1.4rem; }
+  .dock-place { flex-basis: 100%; }
+  .dock-place strong { font-size: 1.2rem; }
+  .dock-place > span { overflow: hidden; font-size: 0.85rem; text-overflow: ellipsis; white-space: nowrap; }
+  .map-lesson { min-height: 3rem; }
+  .map-dock .btn-content { padding: 0.5rem; font-size: 1.4rem; }
+
+  .game-cards { gap: 0.75rem; max-height: 620px; }
+  .game-card { padding: 0.45rem 0.45rem 0.7rem; border-radius: 1.5rem; font-size: 0.85rem; box-shadow: 0 5px 0 rgba(107,63,10,0.18); }
+  .game-card strong { font-size: 1.15rem; }
+  .game-art { border-radius: 1.15rem; }
+  .versus { padding: 0.15rem 0.4rem; font-size: 0.95rem; }
+  .start-hero { gap: 0.5rem; }
+  .start-hero .tika { width: 76px; }
+  .start-hero h1 { font-size: clamp(2.3rem, 12vw, 3.4rem); white-space: nowrap; }
+  .now-info, .countdown-running, .calendar-quiz { padding: 0.75rem; border-radius: 1.5rem; }
+  .reward-card { padding: 1rem; border-radius: 1.5rem; }
+  .start-hero h1 { -webkit-text-stroke-width: 7px; }
+  .start .profile-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* The menu button for instructions is in every task, so here the name gets the room */
+@media (max-width: 480px) {
+  .hub .tool-help,
+  .game-bar:has(.countdown-chip) .stat { display: none; }
+}
+
+/* Tall phones have room for a larger clock beside words */
+@media (max-width: 767px) and (min-height: 780px) {
+  .app-container:has(.options-words):not(:has(.guided)) .clock-wrapper { max-width: min(100%, 21.5vh + 90px); }
+}
+
+/* --- Phones held sideways --- */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hub-nav { gap: 0.1rem; margin: 0.35rem 0 0.35rem 0.35rem; padding: 0.25rem; border-radius: 1.2rem; }
+  .hub-nav button { width: 4.4rem; padding: 0.15rem 0; border-radius: 1rem; gap: 0; font-size: 0.78rem; }
+  .hub-nav .new-count { top: 0; right: 0.2rem; min-width: 1.2rem; height: 1.2rem; font-size: 0.75rem; }
+  .hub-header, .game-bar { gap: 0.4rem; padding: 0.35rem 0.6rem 0.2rem; }
+  .player-chip, .stat, .to-map, .game-place { height: 2.5rem; padding: 0 0.7rem; font-size: 1rem; }
+  .player-chip { padding-left: 0.2rem; }
+  .player-avatar { width: 2.1rem; height: 2.1rem; font-size: 1.3rem; }
+  .tool { width: 2.75rem; height: 2.75rem; font-size: 1.1rem; }
+  .map-dock { flex-wrap: nowrap; margin-bottom: 0.4rem; padding: 0.35rem 0.5rem 0.35rem 1rem; }
+  .map-dock .btn-content { padding: 0.35rem; font-size: 1.25rem; }
+  .map-lesson { min-height: 2.75rem; font-size: 1rem; }
+  .hub-main .game-cards { grid-auto-rows: minmax(110px, 1fr); gap: 0.75rem; }
+  .hub-main .game-card { font-size: 0.85rem; line-height: 1.2; }
+  .game-card strong { font-size: 1.15rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scenery .drift path, .sea-thing { animation: none; }
+  .map-tika { transition: none; }
+}

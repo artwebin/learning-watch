@@ -1,28 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { PHASE_NAMES, PLACES } from '../content';
 import { isUnlocked, PHASES, SPEEDRUN_PHASE, stageNumber, WINS_TO_UNLOCK, type Phase } from '../engine/gameEngine';
-import { ownedGear, type Outfit } from '../engine/outfit';
+import { mapLayout } from '../engine/mapLayout';
 import { isPhaseFinished } from '../engine/progress';
+import { useSize } from '../hooks/useSize';
 import type { Profile } from '../lib/profiles';
+import { Icon } from './art/icons';
+import { IslandArt } from './art/IslandArt';
+import { SeaThing } from './art/SeaThing';
+import { StageProgress } from './StageProgress';
 import { Tika } from './Tika';
-import { BigButton, SwitchPlayerIcon } from './ui';
-import { Wardrobe } from './Wardrobe';
+import { BigButton } from './ui';
 
-const ROW = 156;
-const TOP = 96;
-const COLUMNS = [32, 66, 74, 40, 26, 58];
-const HEIGHT = TOP + ROW * PHASES.length;
+type Spot = { x: number; y: number };
 
-/** Middle of a place: x in percent of the width, y in pixels. */
-const spot = (index: number) => ({ x: COLUMNS[index % COLUMNS.length], y: TOP + index * ROW });
-
-/** Winding road through the first places. */
-const road = (count: number): string =>
-  Array.from({ length: count }, (_, i) => {
-    const { x, y } = spot(i);
+/** Sea route through the given places. */
+const route = (spots: Spot[]): string =>
+  spots.map(({ x, y }, i) => {
     if (i === 0) return `M${x} ${y}`;
-    const from = spot(i - 1);
-    return `C${from.x} ${from.y + ROW / 2} ${x} ${y - ROW / 2} ${x} ${y}`;
+    const from = spots[i - 1];
+    if (from.x === x) return `Q${x + (i % 4 < 2 ? 1 : -1) * 26} ${(from.y + y) / 2} ${x} ${y}`;
+    return `Q${(from.x + x) / 2} ${Math.max(from.y, y) + 34} ${x} ${y}`;
   }).join(' ');
 
 interface Props {
@@ -31,22 +29,16 @@ interface Props {
   arrivingFrom: Phase | null;
   onPlay: (phase: Phase) => void;
   onLesson: (phase: Phase) => void;
-  onOutfitChange: (outfit: Outfit) => void;
-  onWardrobeSeen: () => void;
-  onPlayground: () => void;
-  onMyDay: () => void;
-  onSwitchPlayer: () => void;
   onSay: (text: string) => void;
 }
 
-export const WorldMap = ({ profile, arrivingFrom, onPlay, onLesson, onOutfitChange, onWardrobeSeen, onPlayground, onMyDay, onSwitchPlayer, onSay }: Props) => {
+export const WorldMap = ({ profile, arrivingFrom, onPlay, onLesson, onSay }: Props) => {
   const { progress } = profile;
   const [selected, setSelected] = useState<Phase>(arrivingFrom ?? progress.currentPhase);
-  const [dressing, setDressing] = useState(false);
-  const scroller = useRef<HTMLDivElement>(null);
-  const newGear = ownedGear(progress).filter(g => !profile.seenGear.includes(g.id)).length;
+  const [scroller, box] = useSize<HTMLDivElement>();
+  const world = box && mapLayout(PHASES.length, box.width, box.height);
   const place = PLACES[selected];
-  const tika = spot(PHASES.indexOf(selected));
+  const tika = world?.spots[PHASES.indexOf(selected)];
 
   useEffect(() => {
     if (!arrivingFrom) return;
@@ -54,100 +46,74 @@ export const WorldMap = ({ profile, arrivingFrom, onPlay, onLesson, onOutfitChan
     return () => clearTimeout(timer);
   }, [arrivingFrom, progress.currentPhase]);
 
-  const firstScroll = useRef(true);
+  const scrolled = useRef(false);
+  const middle = tika && box ? tika.y - box.height / 2 : null;
   useEffect(() => {
-    const box = scroller.current;
-    const top = spot(PHASES.indexOf(selected)).y - (box?.clientHeight ?? 0) / 2;
-    box?.scrollTo({ top, behavior: firstScroll.current ? 'instant' : 'smooth' });
-    firstScroll.current = false;
-  }, [selected]);
+    if (middle === null) return;
+    scroller.current?.scrollTo({ top: middle, behavior: scrolled.current ? 'smooth' : 'instant' });
+    scrolled.current = true;
+  }, [middle, scroller]);
 
   return (
-    <div className="map-screen" role="dialog" aria-modal="true" aria-label="Zemljevid">
-      <header className="map-header">
-        <div className="badge">
-          <span className="emoji">{profile.avatar}</span>
-          <span className="badge-text">{profile.name}</span>
-          <span className="emoji">⭐</span>
-          <span>{progress.score}</span>
-        </div>
-        <div className="map-links">
-          <button type="button" className="badge map-dress" onClick={() => setDressing(true)}>
-            👒 Omara
-            {newGear > 0 && <span className="new-count" role="img" aria-label={`Novo: ${newGear}`}>{newGear}</span>}
-          </button>
-          <button type="button" className="badge map-dress" onClick={onPlayground}>🎡 Igrišče</button>
-          <button type="button" className="badge map-dress" onClick={onMyDay}>☀️ Moj dan</button>
-        </div>
-        <button type="button" className="menu-btn menu-switch" onClick={onSwitchPlayer} title="Zamenjaj igralca" aria-label="Zamenjaj igralca">
-          <SwitchPlayerIcon size={22} />
-        </button>
-      </header>
-
+    <section className="map" aria-label="Zemljevid">
       <div className="map-scroll" ref={scroller}>
-        <div className="map-world" style={{ height: HEIGHT }}>
-          <div className="map-path">
-            <svg className="map-road" viewBox={`0 0 100 ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
-              <path d={road(PHASES.length)} />
-              <path className="map-road-open" d={road(stageNumber(progress.maxUnlockedPhase))} />
+        {world && tika && (
+          <div className="map-world" style={{ height: world.height }}>
+            <svg className="map-route" width="100%" height={world.height} aria-hidden="true">
+              <path d={route(world.spots)} />
+              <path className="map-route-open" d={route(world.spots.slice(0, stageNumber(progress.maxUnlockedPhase)))} />
             </svg>
+            {world.empty.map(({ x, y }, i) => (
+              <SeaThing key={i} kind={i % 2 === 0 ? 'whale' : 'ship'} style={{ left: x, top: y, width: world.size * 0.62 }} />
+            ))}
             {PHASES.map((phase, i) => {
-              const { x, y } = spot(i);
               const open = isUnlocked(phase, progress.maxUnlockedPhase);
               const finished = isPhaseFinished(progress, phase);
-              const wins = `${progress.phaseWins[phase] ?? 0} / ${WINS_TO_UNLOCK[phase]}`;
+              const { x, y } = world.spots[i];
               return (
-                <div key={phase}>
-                  <span className="map-around" style={{ left: `${(x + 50) % 100}%`, top: y + 20 }} aria-hidden="true">{PLACES[phase].around}</span>
-                  <button
-                    type="button"
-                    className={`map-place ${open ? '' : 'locked'} ${finished ? 'finished' : ''} ${phase === selected ? 'selected' : ''}`}
-                    style={{ left: `${x}%`, top: y }}
-                    disabled={!open}
-                    aria-pressed={phase === selected}
-                    onClick={() => {
-                      setSelected(phase);
-                      onSay(PLACES[phase].name);
-                    }}
-                  >
-                    <span className="map-picture" aria-hidden="true">{open ? PLACES[phase].emoji : '🔒'}</span>
-                    <span className="map-label">
-                      <strong>{i + 1}. {PLACES[phase].name}</strong>
-                      <span>
-                        {PHASE_NAMES[phase]}
-                        {finished ? ' ✅' : open && phase !== SPEEDRUN_PHASE ? ` · ${wins}` : ''}
-                      </span>
+                <button
+                  type="button"
+                  key={phase}
+                  className={`island ${open ? '' : 'locked'} ${phase === selected ? 'selected' : ''}`}
+                  style={{ left: x, top: y - world.size * 0.45, width: world.size, fontSize: Math.min(16, world.size / 11.5) }}
+                  disabled={!open}
+                  aria-pressed={phase === selected}
+                  onClick={() => {
+                    setSelected(phase);
+                    onSay(PLACES[phase].name);
+                  }}
+                >
+                  <IslandArt phase={phase} />
+                  {!open && <Icon name="lock" className="island-lock" />}
+                  <span className="island-label">
+                    <span className={`stage-number ${finished ? 'finished' : ''}`}>{i + 1}</span>
+                    <span className="island-name">
+                      <strong>{PLACES[phase].name}</strong>
+                      <span>{PHASE_NAMES[phase]}</span>
                     </span>
-                  </button>
-                </div>
+                    {finished && <Icon name="check" />}
+                  </span>
+                </button>
               );
             })}
-            <div className="map-tika" style={{ left: `${tika.x}%`, top: tika.y }}>
+            <div className="map-tika" style={{ left: tika.x - world.size * 0.36, top: tika.y + world.size * 0.27, width: Math.max(48, world.size * 0.27) }}>
               <Tika outfit={profile.outfit} mood={arrivingFrom ? 'happy' : 'idle'} />
             </div>
           </div>
-        </div>
+        )}
       </div>
 
-      <footer className="map-footer">
+      <footer className="map-dock">
+        <div className="dock-place">
+          <strong>{place.name}</strong>
+          <span>{PHASE_NAMES[selected]}{selected !== SPEEDRUN_PHASE && ` · ${Math.min(progress.phaseWins[selected] ?? 0, WINS_TO_UNLOCK[selected])} / ${WINS_TO_UNLOCK[selected]}`}</span>
+          <StageProgress progress={progress} phase={selected} />
+        </div>
         {selected !== SPEEDRUN_PHASE && (
-          <button type="button" className="map-lesson" onClick={() => onLesson(selected)}>🎓 Lekcija</button>
+          <button type="button" className="map-lesson" onClick={() => onLesson(selected)}><Icon name="lesson" />Lekcija</button>
         )}
-        <BigButton variant="success" onClick={() => onPlay(selected)}>
-          Igraj <span className="map-target">{place.emoji} {place.name}</span>
-        </BigButton>
+        <BigButton variant="success" onClick={() => onPlay(selected)}>Igraj</BigButton>
       </footer>
-
-      {dressing && (
-        <Wardrobe
-          profile={profile}
-          onChange={onOutfitChange}
-          onClose={() => {
-            onWardrobeSeen();
-            setDressing(false);
-          }}
-        />
-      )}
-    </div>
+    </section>
   );
 };
