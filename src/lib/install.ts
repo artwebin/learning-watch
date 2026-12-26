@@ -49,6 +49,8 @@ export const startInstallSupport = () => {
 };
 
 export const useInstalled = () => useSyncExternalStore(subscribe, () => installed);
+/** True once the browser is willing to show its own installation dialog. */
+export const useCanPrompt = () => useSyncExternalStore(subscribe, () => promptEvent !== null);
 export const useOfflineReady = () => useSyncExternalStore(subscribe, () => offlineReady);
 
 /** Shows the browser's own dialog. Returns false when the browser doesn't offer one. */
@@ -56,5 +58,6 @@ export const promptInstall = (): boolean => {
   if (!promptEvent) return false;
   void promptEvent.prompt();
   promptEvent = null; // each event can be used once; the browser sends a new one if declined
+  notify();
   return true;
 };
