@@ -6,7 +6,7 @@ import {
 } from '../engine/chores';
 import { BEDS, FLOWER_IDS, HOME_ITEMS, place, type Plant } from '../engine/home';
 import { FIRST_GEAR, GEAR, type Outfit } from '../engine/outfit';
-import { GAME_KEYS, latestDays, MAX_RECENT, MAX_REVIEW, MISSION_IDS, newProgress, type Progress } from '../engine/progress';
+import { GAME_KEYS, latestDays, MAX_RECENT, MAX_REVIEW, MISSION_IDS, newProgress, openAfterSpeedrun, type Progress } from '../engine/progress';
 
 /** Player profiles, kept only in this browser's localStorage. */
 export interface Profile {
@@ -168,7 +168,8 @@ const parseProgress = (raw: unknown): Progress => {
   const maxUnlockedPhase = toPhase(raw.maxUnlockedPhase);
   const currentPhase = toPhase(raw.currentPhase);
   const wins = isRecord(raw.phaseWins) ? raw.phaseWins : {};
-  return {
+  // Children who finished all stages before new ones were added can go on right away
+  return openAfterSpeedrun({
     maxUnlockedPhase,
     currentPhase: isUnlocked(currentPhase, maxUnlockedPhase) ? currentPhase : maxUnlockedPhase,
     score: toCount(raw.score),
@@ -185,7 +186,7 @@ const parseProgress = (raw: unknown): Progress => {
     calendarWins: toCount(raw.calendarWins),
     mission: parseMission(raw.mission),
     home: parseHome(raw.home),
-  };
+  });
 };
 
 const cleanName = (name: unknown): string =>

@@ -108,6 +108,16 @@ export const applyWin = (progress: Progress): Progress => {
   return next;
 };
 
+/** The speedrun has no wins to count: one with at least a point opens what comes after it. */
+export const openAfterSpeedrun = (progress: Progress): Progress => {
+  const following = PHASES[PHASES.indexOf(SPEEDRUN_PHASE) + 1];
+  return progress.maxUnlockedPhase === SPEEDRUN_PHASE && progress.speedrunHighscore > 0
+    ? { ...progress, maxUnlockedPhase: following } : progress;
+};
+
+export const finishSpeedrun = (progress: Progress, score: number): Progress =>
+  openAfterSpeedrun({ ...progress, speedrunHighscore: Math.max(progress.speedrunHighscore, score) });
+
 /** A badge is for finishing the phase itself, also when it was unlocked from the start. */
 export const isPhaseFinished = (progress: Progress, phase: Phase): boolean =>
   phase === SPEEDRUN_PHASE

@@ -127,6 +127,17 @@ describe('storage', () => {
     });
   });
 
+  it('opens the new stages to children who finished the first thirteen', () => {
+    const saved = (speedrunHighscore: number) => {
+      data.set(STORAGE_KEY, JSON.stringify({
+        profiles: [{ id: 'a', name: 'Luka', progress: { maxUnlockedPhase: 9, currentPhase: 8, score: 200, speedrunHighscore } }],
+      }));
+      return loadStore().profiles[0].progress;
+    };
+    expect(saved(4)).toMatchObject({ maxUnlockedPhase: 14, currentPhase: 8, score: 200, speedrunHighscore: 4 });
+    expect(saved(0).maxUnlockedPhase).toBe(9);
+  });
+
   it('loads profiles saved before reading aloud and repetition were added', () => {
     data.set(STORAGE_KEY, JSON.stringify({
       version: 1, activeId: 'a', profiles: [{
@@ -135,7 +146,7 @@ describe('storage', () => {
       }],
     }));
     expect(loadStore().profiles[0]).toMatchObject({
-      readAloud: false, progress: { maxUnlockedPhase: 9, currentPhase: 9, score: 47, review: [] },
+      readAloud: false, progress: { maxUnlockedPhase: 14, currentPhase: 9, score: 47, review: [] },
     });
   });
 

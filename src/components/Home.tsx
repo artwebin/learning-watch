@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { audio } from '../engine/audioEngine';
-import { formatTime, PHASES } from '../engine/gameEngine';
+import { FIRST_JOURNEY, formatTime } from '../engine/gameEngine';
 import {
   buyItem, FLOWER_IDS, FLOWERS, growth, HOME_ITEMS, isAlarmSet, isHomeOpen, itemsIn, lightAt, pickFlower, ROOMS, SEED_PRICE, sowSeed, stagesDone,
   tikaNow, timeOf, toggleItem, wallet, type FlowerId, type HomeItem, type Room,
@@ -44,7 +44,7 @@ const ClosedHome = ({ profile, onMap }: Props) => {
     <>
       <Scenery theme="meadow" />
       <HubScreen title="Tikina hišica" className="home-closed">
-        <TikaSays outfit={profile.outfit} text="To je moja hišica! Ko opraviš vseh 13 stopenj, jo bova skupaj opremila s tvojimi zvezdicami." />
+        <TikaSays outfit={profile.outfit} text="To je moja hišica! Ko opraviš prvih 13 stopenj, jo bova skupaj opremila s tvojimi zvezdicami." />
         <div className="closed-picture">
           <HomeScene
             room="garden" light="day" now={new Date()} outfit={profile.outfit} tika={{ room: 'living', doing: 'read', text: '' }}
@@ -53,8 +53,8 @@ const ClosedHome = ({ profile, onMap }: Props) => {
           <Icon name="lock" />
         </div>
         <div className="closed-count">
-          <span className="track" aria-hidden="true"><span style={{ width: `${(done / PHASES.length) * 100}%` }} /></span>
-          <strong>{done} / {PHASES.length} stopenj</strong>
+          <span className="track" aria-hidden="true"><span style={{ width: `${(done / FIRST_JOURNEY.length) * 100}%` }} /></span>
+          <strong>{done} / {FIRST_JOURNEY.length} stopenj</strong>
         </div>
         <BigButton onClick={onMap}>Na zemljevid</BigButton>
       </HubScreen>

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { addMinutes, sameFace } from './clockMath';
+import { addMinutes, faceTime, mirrorTime, sameFace } from './clockMath';
 import {
   BACKWARD_PHASE, createTask, DURATION_PHASE, EXACT_PHASE, formatDigital, formatTime, generateDigitalOptions, generateSpokenOptions,
   generateTimeForPhase, isCorrect, isUnlocked, isValidReview, MIXED_PHASE, PHASES, SPEEDRUN_PHASE, SPOKEN_PHASE,
-  stageNumber, type Phase,
+  DAY_PART_PHASE, FINAL_PHASE, FIRST_JOURNEY, isSlowClock, MIRROR_PHASE, REPAIR_PHASE, ROMAN_PHASE, stageNumber, TWO_STEP_PHASE, WORDS_PHASE, type Phase,
 } from './gameEngine';
-import { applyWin, clearMistake, isPhaseFinished, MAX_REVIEW, newProgress, recordMistake } from './progress';
+import { applyWin, clearMistake, finishSpeedrun, isPhaseFinished, MAX_REVIEW, newProgress, recordMistake } from './progress';
 import { durationText, spokenTime } from './slovenianTime';
 
 const RUNS = 3000;
@@ -70,11 +70,12 @@ describe('progress', () => {
   it('leads through all phases in order', () => {
     let p = newProgress();
     const visited = [p.currentPhase];
-    while (p.currentPhase !== SPEEDRUN_PHASE) {
-      p = applyWin(p);
+    for (let i = 0; i < 300; i++) {
+      p = p.currentPhase === SPEEDRUN_PHASE ? { ...finishSpeedrun(p, 3), currentPhase: ROMAN_PHASE } : applyWin(p);
       if (p.currentPhase !== visited.at(-1)) visited.push(p.currentPhase);
     }
     expect(visited).toEqual(PHASES);
+    expect(finishSpeedrun({ ...newProgress(), maxUnlockedPhase: SPEEDRUN_PHASE }, 0).maxUnlockedPhase).toBe(SPEEDRUN_PHASE);
   });
 
   it('opens the new phases to children who are already past them', () => {
@@ -208,6 +209,58 @@ describe('how long and how early', () => {
       const minutes = Number(story.match(/(\d+) minut/)![1]);
       expect(target.hour * 60 + target.minute).toBe(end - minutes);
       expect(formatTime(addMinutes(elapsed!.start, minutes))).toBe(formatTime(addMinutes({ hour: 0, minute: 0 }, end)));
+    }
+  });
+});
+
+describe('stages after the speedrun', () => {
+  const samples = (phase: Phase) => Array.from({ length: RUNS }, () => createTask(phase));
+
+  it('are twenty in all, and the earlier mixed stages ask only what was learned before', () => {
+    expect(PHASES).toHaveLength(20);
+    for (const phase of [MIXED_PHASE, SPEEDRUN_PHASE]) {
+      expect(samples(phase).every(t => FIRST_JOURNEY.includes(t.kind))).toBe(true);
+    }
+    expect(new Set(samples(FINAL_PHASE).map(t => t.kind)).size).toBe(14);
+  });
+
+  it.each([ROMAN_PHASE, WORDS_PHASE, DAY_PART_PHASE, MIRROR_PHASE])('offers four different answers with one right on stage %i', phase => {
+    for (const task of samples(phase).filter(t => t.mode === 'choose')) {
+      expect(new Set(task.options.map(o => o.label)).size).toBe(4);
+      expect(task.options.filter(o => isCorrect(task, o.time))).toHaveLength(1);
+    }
+  });
+
+  it('says the part of the day that decides between the two right faces', () => {
+    for (const { story, target, options } of samples(DAY_PART_PHASE)) {
+      expect(options.filter(o => sameFace(o.time, target))).toHaveLength(2);
+      const morning = /zjutraj|dopoldne/.test(story) || (/ponoči/.test(story) && target.hour < 4);
+      expect(target.hour < 12).toBe(morning);
+    }
+  });
+
+  it('offers what the mirror seems to show', () => {
+    expect(mirrorTime({ hour: 3, minute: 20 })).toEqual({ hour: 8, minute: 40 });
+    for (const { target, options } of samples(MIRROR_PHASE)) {
+      expect(options.some(o => sameFace(o.time, mirrorTime(target)))).toBe(true);
+    }
+  });
+
+  it('shows a clock that is wrong by as much as the story says', () => {
+    for (const task of samples(REPAIR_PHASE)) {
+      const minutes = Number(task.story.match(/(\d+) minut/)![1]);
+      const isSlow = task.story.includes('zaostaja');
+      expect(isSlowClock(task)).toBe(isSlow);
+      expect(task.start).toEqual(faceTime(addMinutes(task.target, isSlow ? -minutes : minutes)));
+    }
+  });
+
+  it('adds both parts of the story in two steps', () => {
+    for (const { story, target } of samples(TWO_STEP_PHASE)) {
+      const [, h, m] = story.match(/(\d+):(\d+)/)!;
+      const parts = [...story.matchAll(/(\d+) minut/g)].map(([, n]) => Number(n));
+      expect(parts).toHaveLength(2);
+      expect(Number(h) * 60 + Number(m) + parts[0] + parts[1]).toBe(target.hour * 60 + target.minute);
     }
   });
 });

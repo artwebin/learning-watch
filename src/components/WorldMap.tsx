@@ -42,9 +42,9 @@ export const WorldMap = ({ profile, arrivingFrom, onPlay, onLesson, onSay }: Pro
 
   useEffect(() => {
     if (!arrivingFrom) return;
-    const timer = setTimeout(() => setSelected(progress.currentPhase), 700);
+    const timer = setTimeout(() => setSelected(progress.maxUnlockedPhase), 700);
     return () => clearTimeout(timer);
-  }, [arrivingFrom, progress.currentPhase]);
+  }, [arrivingFrom, progress.maxUnlockedPhase]);
 
   const scrolled = useRef(false);
   const middle = tika && box ? tika.y - box.height / 2 : null;
@@ -75,7 +75,7 @@ export const WorldMap = ({ profile, arrivingFrom, onPlay, onLesson, onSay }: Pro
                   type="button"
                   key={phase}
                   className={`island ${open ? '' : 'locked'} ${phase === selected ? 'selected' : ''}`}
-                  style={{ left: x, top: y - world.size * 0.45, width: world.size, fontSize: Math.min(16, world.size / 11.5) }}
+                  style={{ left: x, top: y - world.size * 0.45, width: world.size, fontSize: Math.min(16, world.size / 12.5) }}
                   disabled={!open}
                   aria-pressed={phase === selected}
                   onClick={() => {

@@ -1,11 +1,11 @@
 import { addMinutes, faceTime, sameFace, type Time } from './clockMath';
 import { diagnose } from './coach';
-import { BACKWARD_PHASE, formatTime, PHASES, pick, SPOKEN_PHASE, type Task } from './gameEngine';
+import { BACKWARD_PHASE, FIRST_JOURNEY, formatTime, pick, SPOKEN_PHASE, type Task } from './gameEngine';
 import { dayBefore, isPhaseFinished, type Progress } from './progress';
 import { DAY_EVENTS, eventTime, type EventId, type Routine } from './routine';
 import { durationText, minutesText, spokenTime } from './slovenianTime';
 
-/** Tika's house: opened after all the stages, furnished with the stars the child has collected. */
+/** Tika's house: opened after the first journey, furnished with the stars the child has collected. */
 export type Room = 'living' | 'bedroom' | 'garden';
 export const ROOMS: readonly Room[] = ['living', 'bedroom', 'garden'];
 
@@ -71,9 +71,9 @@ export const HOME_ITEMS: readonly HomeItem[] = [
   ]),
 ];
 
-/** How many of the stages are done; the house waits for all of them. */
-export const stagesDone = (progress: Progress): number => PHASES.filter(p => isPhaseFinished(progress, p)).length;
-export const isHomeOpen = (progress: Progress): boolean => stagesDone(progress) === PHASES.length;
+/** How many stages of the first journey are done; the house waits for all of them, but not for the later ones. */
+export const stagesDone = (progress: Progress): number => FIRST_JOURNEY.filter(p => isPhaseFinished(progress, p)).length;
+export const isHomeOpen = (progress: Progress): boolean => stagesDone(progress) === FIRST_JOURNEY.length;
 
 /** Stars that can still be spent. The collected ones never go down, so clothes and stickers stay. */
 export const wallet = ({ score, home }: Pick<Progress, 'score' | 'home'>): number => Math.max(0, score - home.spent);

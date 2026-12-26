@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { sameFace, type Time } from './clockMath';
 import { diagnose, handHint, handsDone, helpGuide, lessonGuide, type Guide } from './coach';
-import { BACKWARD_PHASE, createTask, DURATION_PHASE, EXACT_PHASE, isCorrect, PHASES, SPEEDRUN_PHASE, SPOKEN_PHASE, type Phase, type Task } from './gameEngine';
+import {
+  BACKWARD_PHASE, createTask, DAY_PART_PHASE, DURATION_PHASE, EXACT_PHASE, isCorrect, MIRROR_PHASE, PHASES, REPAIR_PHASE, SPEEDRUN_PHASE,
+  SPOKEN_PHASE, TWO_STEP_PHASE, WORDS_PHASE, type Phase, type Task,
+} from './gameEngine';
 
 /** Does exactly what each step asks and returns where the clock ends up. */
 const follow = ({ steps }: Guide, now: Time): Time => {
@@ -96,6 +99,11 @@ describe('diagnose', () => {
     ['start instead of end', taskFor(7, 'set', { hour: 10, minute: 0 }, { elapsed: { start: { hour: 9, minute: 15 }, minutes: 45 } }), { hour: 9, minute: 15 }, /začetek.*45 minut/],
     ['too long', taskFor(DURATION_PHASE, 'choose', { hour: 15, minute: 10 }, { elapsed: { start: { hour: 14, minute: 40 }, minutes: 30 } }), { hour: 15, minute: 50 }, /manj kot 1 ura in 10 minut.*do 15:10/],
     ['too short', taskFor(DURATION_PHASE, 'choose', { hour: 15, minute: 10 }, { elapsed: { start: { hour: 14, minute: 40 }, minutes: 30 } }), { hour: 15, minute: 0 }, /več kot 20 minut/],
+    ['a slow clock turned back', taskFor(REPAIR_PHASE, 'set', { hour: 4, minute: 10 }, { start: { hour: 4, minute: 0 }, elapsed: { start: { hour: 4, minute: 0 }, minutes: 10 } }), { hour: 3, minute: 50 }, /prepočasna.*drugo smer/],
+    ['only one of two steps', taskFor(TWO_STEP_PHASE, 'set', { hour: 10, minute: 0 }, { elapsed: { start: { hour: 9, minute: 10 }, minutes: 50, parts: [30, 20] } }), { hour: 9, minute: 40 }, /en del/],
+    ['forgotten evening', taskFor(DAY_PART_PHASE, 'choose', { hour: 19, minute: 10 }), { hour: 7, minute: 10 }, /zvečer.*prištejemo 12/],
+    ['fooled by the mirror', taskFor(MIRROR_PHASE, 'choose', { hour: 3, minute: 20 }), { hour: 8, minute: 40 }, /ogledalo/],
+    ['before instead of after', taskFor(WORDS_PHASE, 'set', { hour: 3, minute: 25 }), { hour: 3, minute: 35 }, /»Do«/],
     ['forward instead of back', taskFor(BACKWARD_PHASE, 'set', { hour: 12, minute: 40 }, { elapsed: { start: { hour: 12, minute: 40 }, minutes: 30 } }), { hour: 1, minute: 40 }, /nazaj!/],
   ])('recognises %s', (_, task, answer, expected) => {
     expect(diagnose(task, answer)).toMatch(expected);

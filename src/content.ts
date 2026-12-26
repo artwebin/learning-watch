@@ -1,5 +1,5 @@
 import type { ThemeName } from './components/art/Scenery';
-import { formatTime, type Phase, type Task } from './engine/gameEngine';
+import { formatTime, isInWords, MIRROR_PHASE, type Phase, type Task } from './engine/gameEngine';
 import type { Gear, Slot } from './engine/outfit';
 import { spokenTime } from './engine/slovenianTime';
 
@@ -17,6 +17,13 @@ export const PHASE_TITLES: Record<Phase, string> = {
   11: 'Učimo se natančne minute! 🎯',
   12: 'Koliko časa mine? ⏳',
   13: 'Kdaj moraš začeti? 🧳',
+  14: 'Rimske številke! 🏛️',
+  15: 'Pet do, deset čez! 💡',
+  16: 'Zjutraj ali zvečer? 🌙',
+  17: 'Ura v ogledalu! 🪞',
+  18: 'Popravi uro! 🔧',
+  19: 'Dva koraka! 🏴‍☠️',
+  20: 'Veliki finale! 👑',
 };
 
 /** Short names for the overview for parents. */
@@ -34,6 +41,13 @@ export const PHASE_NAMES: Record<Phase, string> = {
   11: 'Natančne minute',
   12: 'Trajanje',
   13: 'Računanje nazaj',
+  14: 'Rimske številke',
+  15: 'Besede po 5 minut',
+  16: 'Zjutraj ali zvečer',
+  17: 'Ura v ogledalu',
+  18: 'Prehiteva, zaostaja',
+  19: 'Dva koraka',
+  20: 'Vse naloge skupaj',
 };
 
 /** Places on the map of Tika's world. */
@@ -51,12 +65,20 @@ export const PLACES: Record<Phase, { name: string }> = {
   13: { name: 'Letališče odhodov' },
   8: { name: 'Sejem vseh ur' },
   9: { name: 'Dirkališče' },
+  14: { name: 'Rimski tempelj' },
+  15: { name: 'Svetilnik besed' },
+  16: { name: 'Zvezdarna' },
+  17: { name: 'Zrcalna jama' },
+  18: { name: 'Dolina zmedenih ur' },
+  19: { name: 'Gusarski zaliv' },
+  20: { name: 'Palača časa' },
 };
 
 /** Landscape behind the tasks of a place. */
 export const PHASE_THEMES: Record<Phase, ThemeName> = {
   1: 'meadow', 2: 'meadow', 3: 'meadow', 10: 'forest', 4: 'sea', 11: 'mountain', 5: 'sea',
   6: 'city', 7: 'castle', 12: 'desert', 13: 'meadow', 8: 'evening', 9: 'warm',
+  14: 'desert', 15: 'sea', 16: 'evening', 17: 'mountain', 18: 'forest', 19: 'sea', 20: 'castle',
 };
 
 export const BADGES: { phase: Phase; title: string }[] = [
@@ -73,13 +95,22 @@ export const BADGES: { phase: Phase; title: string }[] = [
   { phase: 13, title: 'Kapitan Odhodov' },
   { phase: 8, title: 'Doktor Časa' },
   { phase: 9, title: 'Hitrostni Prvak' },
+  { phase: 14, title: 'Rimski Cesar' },
+  { phase: 15, title: 'Čuvaj Svetilnika' },
+  { phase: 16, title: 'Zvezdni Opazovalec' },
+  { phase: 17, title: 'Zrcalni Vohun' },
+  { phase: 18, title: 'Zdravnik Ur' },
+  { phase: 19, title: 'Gusarski Kapitan' },
+  { phase: 20, title: 'Gospodar Časa' },
 ];
 
 /** What the child has to do, as one sentence: shown in parts on screen and read aloud whole. */
 export const taskQuestion = (task: Task): string => {
   if (task.story) return task.story;
-  if (task.mode === 'choose') return task.kind === 10 ? 'Kako povemo ta čas?' : 'Katera ura je to?';
-  const time = task.kind === 10 ? spokenTime(task.target) : formatTime(task.target);
+  if (task.mode === 'choose') {
+    return isInWords(task.kind) ? 'Kako povemo ta čas?' : task.kind === MIRROR_PHASE ? 'Koliko je v resnici ura?' : 'Katera ura je to?';
+  }
+  const time = isInWords(task.kind) ? spokenTime(task.target) : formatTime(task.target);
   return task.scene
     ? `${task.scene.text} Nastavi uro na: ${time} ${task.scene.part}`.trim()
     : `Nastavi uro na: ${time}`;

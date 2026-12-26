@@ -374,4 +374,142 @@ export const ISLANDS: Record<Phase, ReactNode> = {
       {tree(18, 112, 0.6)}{tree(184, 112, 0.6)}
     </>
   )),
+  // Rimski tempelj
+  14: island(DESERT, (
+    <>
+      <ellipse cx="104" cy="122" rx="66" ry="8" fill="#7C2D12" opacity="0.2" />
+      <path d="M38 122 h124 v-8 h-124 Z" fill="#E7DCC8" /><path d="M46 114 h108 v-7 h-108 Z" fill="#FFF8EA" /><path d="M130 107 h24 v7 h8 v8 h-32 Z" fill="#B99B6B" opacity="0.35" />
+      <rect x="54" y="62" width="92" height="45" fill="#A9825A" /><path d="M90 107 V82 q10 -11 20 0 V107 Z" fill="#5F3B20" />
+      {[54, 74, 116, 136].map(x => (
+        <g key={x}>
+          <rect x={x} y="64" width="11" height="40" fill="#FFF8EA" /><rect x={x + 7} y="64" width="4" height="40" fill="#D9C6A5" /><path d={`M${x + 3} 66 v36`} stroke="#E3D5BC" strokeWidth="1.5" />
+          <rect x={x - 2} y="59" width="15" height="6" rx="1.5" fill="#FFF8EA" /><rect x={x - 2} y="102" width="15" height="6" rx="1.5" fill="#F3E7D0" />
+        </g>
+      ))}
+      <rect x="46" y="50" width="108" height="10" rx="2" fill="#FFF8EA" />
+      <text x="100" y="58.5" textAnchor="middle" fontFamily="Georgia, serif" fontSize="9" fontWeight="700" letterSpacing="4" fill="#A16207">I II III IV V</text>
+      <path d="M40 50 L100 12 L160 50 Z" fill="#F6E6C8" /><path d="M100 12 L160 50 H118 Z" fill="#D9BE90" /><path d="M36 51 L100 9 L164 51" fill="none" stroke="#E0663F" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+      {dial(100, 35, 11, 120, 0, '#D97706')}
+      <g><path d="M24 122 v-16 h12 v16 Z" fill="#FFF8EA" /><path d="M31 122 v-16 h5 v16 Z" fill="#D9C6A5" /><path d="M21 122 h18 v5 h-18 Z M22 102 h16 v5 h-16 Z" fill="#F3E7D0" /></g>
+      <g><path d="M166 124 V100 q5 -8 10 0 V124 Z" fill="#3B8C5A" /><path d="M171 95 q5 2 5 7 V124 h-4 Z" fill="#23805A" /></g>
+      <path d="M84 122 h32 l10 20 q-26 5 -52 0 Z" fill="#FBE3B0" /><path d="M80 130 h40 M76 137 h48" stroke="#DDBB7C" strokeWidth="2" />
+      <g transform="translate(146 132)"><path d="M-7 -12 h14 q5 9 -3 14 h-8 q-8 -5 -3 -14 Z" fill="#C2562F" /><path d="M-4 -16 h8 v4 h-8 Z" fill="#E0663F" /><path d="M-8 -7 h16" stroke="#FCD9A0" strokeWidth="2.4" /></g>
+    </>
+  )),
+  // Svetilnik besed
+  15: island(SAND, (
+    <>
+      <path d="M100 27 L6 6 V48 Z M100 27 L194 6 V48 Z" fill="#FFF3A6" opacity="0.9" />
+      <path d="M58 122 q4 -16 20 -14 q8 -10 22 -6 q16 -6 24 6 q16 -2 20 14 q-44 12 -86 0 Z" fill="#94A3B8" /><path d="M112 102 q8 0 12 6 q16 -2 20 14 q-16 5 -34 6 Z" fill="#74839A" />
+      <path d="M80 114 L87 42 H113 L120 114 Q100 121 80 114 Z" fill="#FFF" />
+      <path d="M85.5 58 h29 l1.7 17 h-32.4 Z M82.2 92 h35.6 l1.6 16 h-38.8 Z" fill="#EF4444" /><path d="M104 42 h9 L120 114 q-6 3 -12 3 Z" fill="#1E1B4B" opacity="0.13" />
+      <rect x="82" y="36" width="36" height="7" rx="3" fill="#334155" /><rect x="89" y="19" width="22" height="18" fill="#FFF3A6" stroke="#334155" strokeWidth="2.5" /><circle cx="100" cy="28" r="5.5" fill="#FACC15" />
+      <path d="M85 20 Q100 -2 115 20 Z" fill="#EF4444" /><path d="M102 9 Q111 11 115 20 H104 Z" fill="#B91C1C" /><circle cx="100" cy="7" r="3" fill="#FACC15" />
+      <path d="M94 117 v-10 q6 -7 12 0 v10 Z" fill="#7A4E2D" />
+      <path d="M22 58 h38 q8 0 8 8 v12 q0 8 -8 8 h-5 l9 11 l-20 -11 h-22 q-8 0 -8 -8 v-12 q0 -8 8 -8 Z" fill="#FFF" stroke="#BAE6FD" strokeWidth="2" />
+      {dial(28, 72, 8.5, 102.5, 150, '#38BDF8')}
+      <path d="M42 68 h18 M42 76 h12" stroke="#38BDF8" strokeWidth="3.4" strokeLinecap="round" />
+      {palm(162, 118, 0.95)}
+      {house(44, 126, 0.75, '#FFF', '#38BDF8', '#0284C7')}
+      <g transform="translate(140 134)"><path d="M-16 -4 h32 q-3 10 -10 10 h-12 q-7 0 -10 -10 Z" fill="#D98A3D" /><path d="M-16 -4 h32 l-1 4 h-30 Z" fill="#F2AE5C" /><path d="M-4 -8 l16 14" stroke="#8A5A34" strokeWidth="2.6" strokeLinecap="round" /></g>
+      <g fill="none" stroke="#64748B" strokeWidth="2.4" strokeLinecap="round"><path d="M130 62 q5 -5 8 0 q4 -5 8 0 M150 50 q4 -4 6 0 q3 -4 6 0" /></g>
+    </>
+  )),
+  // Zvezdarna
+  16: island({ top: '#6D7BC9', light: '#8F9BE0', side: '#4D4A8F', dark: '#383570' }, (
+    <>
+      <circle cx="100" cy="58" r="56" fill="#312E81" /><circle cx="100" cy="58" r="56" fill="none" stroke="#818CF8" strokeWidth="3" opacity="0.7" />
+      <path d="M128 18 a16 16 0 1 0 13 25 a13.5 13.5 0 0 1 -13 -25 Z" fill="#FEF3C7" />
+      <g fill="#FFF"><circle cx="70" cy="22" r="2" /><circle cx="94" cy="13" r="1.6" /><circle cx="56" cy="46" r="1.6" /><circle cx="110" cy="32" r="1.5" /><circle cx="146" cy="66" r="1.8" /></g>
+      <path d="M62 34 L74 40 L84 30 L96 36" fill="none" stroke="#A5B4FC" strokeWidth="1.4" /><g fill="#FDE047"><circle cx="62" cy="34" r="2.4" /><circle cx="74" cy="40" r="2.4" /><circle cx="84" cy="30" r="2.4" /><circle cx="96" cy="36" r="2.4" /></g>
+      <ellipse cx="102" cy="123" rx="46" ry="7" fill="#1E1B4B" opacity="0.3" />
+      <path d="M62 122 V88 H138 V122 Q100 130 62 122 Z" fill="#F1F5F9" /><path d="M114 88 H138 V122 q-10 3 -24 4 Z" fill="#A5B4CC" opacity="0.7" />
+      <path d="M58 90 a42 40 0 0 1 84 0 Z" fill="#CBD5E1" /><path d="M112 52 a42 40 0 0 1 30 38 h-24 q2 -22 -6 -38 Z" fill="#94A3B8" /><path d="M70 82 a32 30 0 0 1 12 -20" fill="none" stroke="#FFF" strokeWidth="4" strokeLinecap="round" />
+      <path d="M84 90 L74 58 q8 -7 17 -8 L104 90 Z" fill="#312E81" />
+      <g transform="translate(88 76) rotate(-24)"><rect x="-8" y="-44" width="16" height="46" rx="3" fill="#6C63FF" /><rect x="2" y="-44" width="6" height="46" rx="3" fill="#4338CA" /><rect x="-10" y="-50" width="20" height="9" rx="3" fill="#FACC15" /><rect x="-9" y="-16" width="18" height="5" fill="#FACC15" /></g>
+      <rect x="56" y="87" width="88" height="7" rx="3.5" fill="#6C63FF" />
+      {dial(100, 107, 10, 300, 0, '#FACC15')}
+      <path d="M118 124 v-15 q6 -7 12 0 v14 Z" fill="#4338CA" /><rect x="70" y="102" width="10" height="10" rx="2" fill="#FDE68A" />
+      {pine(34, 118, 0.85, '#2B5C7E', '#3F7C9E')}{pine(166, 116, 0.95, '#2B5C7E', '#3F7C9E')}{pine(48, 128, 0.6, '#2B5C7E', '#3F7C9E')}
+    </>
+  )),
+  // Zrcalna jama: the mirror shows the clock from the other side
+  17: island(STONE, (
+    <>
+      <path d="M18 116 C14 80 34 58 48 48 C56 26 82 16 104 20 C134 16 152 36 160 54 C182 68 188 96 182 116 Q100 142 18 116 Z" fill="#8493AB" />
+      <path d="M118 20 C142 22 154 40 160 54 C182 68 188 96 182 116 Q160 125 138 128 C156 92 144 48 118 20 Z" fill="#67768F" /><path d="M36 82 C38 66 50 56 58 52 C62 38 76 30 90 28" fill="none" stroke="#C3CEDF" strokeWidth="6" strokeLinecap="round" />
+      <path d="M44 122 C36 84 62 48 100 48 C138 48 164 84 156 122 Q100 138 44 122 Z" fill="#3B2F7A" /><path d="M58 124 C54 92 72 64 100 64 C128 64 146 92 142 124 Q100 134 58 124 Z" fill="#55459E" />
+      <g strokeLinejoin="round"><path d="M46 122 L38 98 L48 86 L56 98 L58 125 Z" fill="#67E8F9" /><path d="M48 86 L56 98 L58 125 L50 123 Z" fill="#22B8D6" /><path d="M58 126 L58 110 L66 102 L72 111 L70 128 Z" fill="#F0ABFC" /><path d="M66 102 L72 111 L70 128 L65 127 Z" fill="#C967E0" /><path d="M154 122 L164 94 L153 82 L144 95 L142 125 Z" fill="#C4B5FD" /><path d="M153 82 L164 94 L154 122 L150 123 Z" fill="#8B6FE8" /><path d="M142 126 L143 112 L135 105 L129 113 L130 128 Z" fill="#86EFAC" /><path d="M135 105 L143 112 L142 126 L136 127 Z" fill="#3DBE72" /></g>
+      <ellipse cx="101" cy="128" rx="24" ry="5" fill="#1E1B4B" opacity="0.35" />
+      <path d="M88 126 h24 l5 5 h-34 Z" fill="#B45309" /><ellipse cx="100" cy="93" rx="27" ry="34" fill="#F59E0B" /><path d="M108 60.5 a27 34 0 0 1 0 65 a30 40 0 0 0 0 -65 Z" fill="#B45309" /><ellipse cx="100" cy="93" rx="21" ry="28" fill="#D8F3FF" />
+      <path d="M86 82 L98 68 M85 92 L104 70" stroke="#FFF" strokeWidth="3.4" strokeLinecap="round" />
+      <g transform="translate(200 0) scale(-1 1)">{dial(100, 95, 14, 90, 0, '#6C63FF')}</g>
+      <circle cx="100" cy="58" r="5" fill="#EF4444" stroke="#FDE68A" strokeWidth="2" />
+      <g fill="#FFF"><path d="M74 76 l2 -6 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2 Z M130 84 l1.5 -5 l1.5 5 l5 1.5 l-5 1.5 l-1.5 5 l-1.5 -5 l-5 -1.5 Z" /></g>
+      {pine(20, 122, 0.55)}{pine(180, 122, 0.6)}
+    </>
+  )),
+  // Dolina zmedenih ur
+  18: island({ ...GRASS, top: '#74C98B', light: '#9ADFA2' }, (
+    <>
+      {tree(28, 104, 0.9)}{pine(174, 104, 0.95)}
+      <ellipse cx="102" cy="117" rx="34" ry="6" fill="#0F3D2E" opacity="0.2" />
+      <g transform="rotate(-5 100 116)">
+        <path d="M74 116 V60 L100 34 L126 60 V116 Z" fill="#B87443" /><path d="M112 116 V46 L126 60 V116 Z" fill="#8A5330" /><path d="M74 72 h52 M74 100 h52" stroke="#8A5330" strokeWidth="2" opacity="0.6" />
+        <path d="M62 62 L100 22 L138 62 L131 68 L100 36 L69 68 Z" fill="#3FA85F" /><path d="M100 22 L138 62 L131 68 L100 36 Z" fill="#23805A" />
+        <path d="M92 52 q8 -9 16 0 v8 h-16 Z" fill="#4A2A18" /><path d="M96 58 q1 -8 8 -6 q3 0 4 3 l5 1 l-5 2 q-3 5 -12 0 Z" fill="#38BDF8" /><circle cx="105" cy="54.5" r="1.2" fill="#1E1B4B" />
+      </g>
+      {dial(100, 86, 15, 315, 180, '#FACC15')}
+      <path d="M92 118 v16 M108 118 v11" stroke="#64748B" strokeWidth="2" /><path d="M88 132 h8 l2 9 h-12 Z M104 128 h8 l2 9 h-12 Z" fill="#A16207" />
+      <g transform="rotate(12 52 126)"><path d="M49 126 V92 h6 V126 Z" fill="#8A5A34" /></g>{dial(58, 86, 12, 65, 120, '#F472B6')}
+      <g transform="rotate(-10 150 128)"><path d="M147 128 V98 h6 V128 Z" fill="#8A5A34" /></g>{dial(145, 92, 11, 220, 240, '#38BDF8')}
+      <g transform="translate(38 134)"><path d="M-12 8 L6 -6" stroke="#64748B" strokeWidth="5" strokeLinecap="round" /><path d="M4 -10 q2 -6 9 -5 l-4 5 l3 4 l6 -2 q-1 7 -8 6 q-7 -1 -6 -8 Z" fill="#94A3B8" /></g>
+      <g fill="#7C3AED" fontFamily="'Baloo 2', sans-serif" fontWeight="800" fontSize="22" textAnchor="middle"><text x="50" y="66" transform="rotate(-14 50 66)">?</text><text x="154" y="72" transform="rotate(14 154 72)">?</text></g>
+      {[flower(70, 130, '#F472B6'), flower(128, 132, '#FACC15'), flower(166, 122, '#FFF'), flower(24, 116, '#FACC15')]}
+    </>
+  )),
+  // Gusarski zaliv
+  19: island(SAND, (
+    <>
+      <path d="M58 84 C92 92 74 112 104 120 C128 126 132 140 128 156 Q160 154 176 140 Q190 128 187 112 C186 92 150 78 100 78 Q74 78 58 84 Z" fill="#3FB1E5" /><path d="M96 94 q8 4 16 0 M150 128 q8 4 16 0 M120 112 q6 3 12 0" fill="none" stroke="#FFF" strokeWidth="2.5" strokeLinecap="round" opacity="0.8" />
+      {palm(32, 112, 1.1)}
+      <ellipse cx="126" cy="116" rx="46" ry="6" fill="#0B4F78" opacity="0.25" />
+      <path d="M126 88 V14 M98 90 V34 M154 88 V34" stroke="#7A4E2D" strokeWidth="4" strokeLinecap="round" />
+      <path d="M106 28 Q126 36 146 28 L149 62 Q126 72 103 62 Z" fill="#FFF7E6" /><path d="M134 32 Q141 31 146 28 L149 62 Q142 66 134 67 Z" fill="#E7D3AE" />
+      <path d="M86 44 Q96 48 104 44 V74 Q94 80 84 74 Z" fill="#FF8FA3" /><path d="M148 44 Q158 48 166 44 L168 74 Q158 80 148 74 Z" fill="#FF8FA3" />
+      {dial(126, 48, 11.5, 52.5, 270, '#1F2937')}
+      <path d="M126 14 q9 -6 18 0 v11 q-9 -5 -18 0 Z" fill="#1F2937" /><circle cx="135" cy="17" r="2.8" fill="#FFF" /><path d="M132 22.5 h6" stroke="#FFF" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M74 80 L88 88 H164 L182 74 C182 98 172 118 156 118 H102 C86 118 76 102 74 80 Z" fill="#A65F2E" /><path d="M74 80 L88 88 H164 L182 74 L181 86 L165 97 H86 L75 90 Z" fill="#D98A3D" /><path d="M150 118 C168 116 178 98 181 86 L165 97 C164 108 158 114 150 118 Z" fill="#7C4320" />
+      <g fill="#3B2413" stroke="#FACC15" strokeWidth="2"><circle cx="102" cy="106" r="4.5" /><circle cx="122" cy="106" r="4.5" /><circle cx="142" cy="106" r="4.5" /></g>
+      <path d="M72 119 q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 v6 h-100 Z" fill="#9BDDF7" />
+      <g transform="translate(54 132)"><ellipse cx="2" cy="7" rx="23" ry="4" fill="#7C5A16" opacity="0.25" /><path d="M-18 -8 h36 v15 h-36 Z" fill="#A65F2E" /><path d="M-18 -10 q0 -12 18 -12 q18 0 18 12 Z" fill="#C97B3C" /><path d="M-14 -9 q3 -6 8 -3 q5 -6 9 0 q6 -3 9 3 Z" fill="#FDE047" /><path d="M-18 -8 h36 v4 h-36 Z M-3 -9 h6 v9 h-6 Z" fill="#FACC15" /><g fill="#FACC15"><circle cx="24" cy="6" r="3" /><circle cx="-23" cy="5" r="3" /></g></g>
+      <path d="M22 122 l8 8 M30 122 l-8 8" stroke="#DC2626" strokeWidth="4" strokeLinecap="round" />
+    </>
+  )),
+  // Palača časa
+  20: island(GRASS, (
+    <>
+      <g opacity="0.55"><path d="M100 70 L40 2 H66 Z M100 70 L88 -4 H112 Z M100 70 L134 2 H160 Z M100 70 L6 34 L14 14 Z M100 70 L194 34 L186 14 Z" fill="#FFF3A6" /></g>
+      {bush(28, 118, 0.9)}{bush(172, 118, 0.9)}
+      <ellipse cx="102" cy="122" rx="68" ry="7" fill="#0F3D2E" opacity="0.2" />
+      {[36, 146].map(x => (
+        <g key={x}>
+          <rect x={x} y="62" width="20" height="58" fill="#FFF7E0" /><rect x={x + 13} y="62" width="7" height="58" fill="#F0CF8A" />
+          <path d={`M${x - 4} 63 C${x - 6} 48 ${x + 6} 46 ${x + 10} 32 C${x + 14} 46 ${x + 26} 48 ${x + 24} 63 Z`} fill="#8B5CF6" /><path d={`M${x + 10} 32 C${x + 14} 46 ${x + 26} 48 ${x + 24} 63 H${x + 13} Q${x + 17} 48 ${x + 10} 32 Z`} fill="#6D28D9" />
+          <circle cx={x + 10} cy="31" r="3" fill="#FACC15" /><path d={`M${x + 6} 88 v-9 q4 -6 8 0 v9 Z`} fill="#38BDF8" /><rect x={x - 2} y="62" width="24" height="5" rx="2.5" fill="#FACC15" />
+        </g>
+      ))}
+      <path d="M56 120 V82 H144 V120 Z" fill="#FFF7E0" /><path d="M120 82 H144 V120 H120 Z" fill="#F0CF8A" opacity="0.6" />
+      <path d="M70 82 V56 H130 V82 Z" fill="#FFF1C9" /><path d="M116 56 h14 V82 h-14 Z" fill="#F0CF8A" />
+      <path d="M64 58 C60 34 88 32 100 8 C112 32 140 34 136 58 Z" fill="#A78BFA" /><path d="M100 8 C112 32 140 34 136 58 H116 C122 40 108 26 100 8 Z" fill="#7C3AED" /><path d="M76 50 q2 -10 12 -16" fill="none" stroke="#FFF" strokeWidth="4" strokeLinecap="round" opacity="0.7" />
+      <path d="M93 7 l1 -9 l4 4 l2 -6 l2 6 l4 -4 l1 9 Z" fill="#FACC15" stroke="#D97706" strokeWidth="1" />
+      <rect x="62" y="55" width="76" height="6" rx="3" fill="#FACC15" /><rect x="52" y="80" width="96" height="6" rx="3" fill="#FACC15" />
+      {dial(100, 72, 19, 305, 60, '#F59E0B')}
+      <g fill="#38BDF8"><path d="M64 110 v-12 q5 -7 10 0 v12 Z M126 110 v-12 q5 -7 10 0 v12 Z" /></g>
+      <path d="M88 120 V104 Q100 92 112 104 V120 Z" fill="#7A4E2D" /><path d="M100 98 V120" stroke="#5F3B20" strokeWidth="2" /><circle cx="97" cy="111" r="1.5" fill="#FACC15" /><circle cx="103" cy="111" r="1.5" fill="#FACC15" />
+      <path d="M88 120 h24 l12 22 q-24 5 -48 0 Z" fill="#EF4444" /><path d="M91 120 h18 l9 23 q-18 3 -36 0 Z" fill="#F87171" />
+      <g><path d="M44 134 q12 -9 24 0 q-12 8 -24 0 Z" fill="#7DD3FC" stroke="#FFF" strokeWidth="2.5" /><path d="M56 133 v-11 q-7 -4 -9 4 M56 122 q7 -4 9 4" fill="none" stroke="#BAE6FD" strokeWidth="2.6" strokeLinecap="round" /></g>
+      {[flower(136, 130, '#F472B6'), flower(148, 126, '#FACC15'), flower(158, 130, '#FFF'), flower(34, 126, '#F472B6')]}
+    </>
+  )),
 };

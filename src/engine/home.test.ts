@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addMinutes, sameFace, toFaceMinutes } from './clockMath';
-import { BACKWARD_PHASE, isValidReview, PHASES, SPEEDRUN_PHASE, WINS_TO_UNLOCK } from './gameEngine';
+import { BACKWARD_PHASE, FIRST_JOURNEY, isValidReview, PHASES, SPEEDRUN_PHASE, WINS_TO_UNLOCK } from './gameEngine';
 import {
   alarmHint, bloomHint, bloomRequest, buyItem, createAlarm, createBloomTask, FLOWER_IDS, growth, HOME_ITEMS, isHomeOpen, itemsIn,
   pickFlower, ROOMS, setAlarm, solveBloom, sowSeed, tikaNow, toggleItem, wallet,
@@ -20,6 +20,11 @@ describe('opening the house', () => {
   const almost: Progress = {
     ...newProgress(), phaseWins: Object.fromEntries(PHASES.filter(p => p !== SPEEDRUN_PHASE).map(p => [p, WINS_TO_UNLOCK[p]])),
   };
+  it('does not wait for the stages after the speedrun', () => {
+    const wins = Object.fromEntries(FIRST_JOURNEY.map(p => [p, WINS_TO_UNLOCK[p]]));
+    expect(isHomeOpen({ ...newProgress(), phaseWins: wins, speedrunHighscore: 1, maxUnlockedPhase: 14 })).toBe(true);
+  });
+
   it('waits for all stages and is celebrated once', () => {
     const all = { ...almost, speedrunHighscore: 1 };
     expect(isHomeOpen(almost)).toBe(false);

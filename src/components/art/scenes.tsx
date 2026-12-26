@@ -122,6 +122,22 @@ export const SCENES: Record<string, Scene> = {
       </>
     ),
   },
+  underwater: {
+    sky: 'linear-gradient(#5BD0F0, #1B66B5)',
+    art: (
+      <>
+        <g fill="#FFF" opacity="0.18"><path d="M60 0 h40 L70 220 H-10 Z M150 0 h26 L190 220 H130 Z M230 0 h40 L330 220 H250 Z" /></g>
+        <path d="M0 176 Q80 156 160 172 T320 164 V220 H0 Z" fill="#E9CF92" /><path d="M0 198 Q90 182 180 196 T320 188 V220 H0 Z" fill="#F6E2B0" />
+        <g fill="none" strokeLinecap="round" strokeWidth="8"><path d="M24 190 q-12 -22 0 -42 t0 -42" stroke="#2FA66A" /><path d="M44 194 q10 -18 0 -34 t2 -30" stroke="#4CC487" /><path d="M300 184 q12 -22 0 -42 t0 -38" stroke="#2FA66A" /></g>
+        <g fill="none" stroke="#FF7F8E" strokeWidth="9" strokeLinecap="round"><path d="M266 192 v-40 M266 172 q-18 -2 -18 -20 M266 164 q18 -2 18 -22" /></g>
+        <g><path d="M70 60 q22 -20 44 0 q-22 20 -44 0 Z M72 60 l-16 -12 v24 Z" fill="#FACC15" /><path d="M90 50 q5 10 0 20" fill="none" stroke="#FFF" strokeWidth="4" /><circle cx="104" cy="57" r="3" fill="#1E1B4B" /></g>
+        <g><path d="M258 84 q-20 -18 -40 0 q20 18 40 0 Z M256 84 l15 -11 v22 Z" fill="#FB7185" /><circle cx="228" cy="81" r="3" fill="#1E1B4B" /></g>
+        <g><path d="M262 38 q-14 -12 -28 0 q14 12 28 0 Z M260 38 l11 -8 v16 Z" fill="#A78BFA" /><circle cx="241" cy="36" r="2.2" fill="#1E1B4B" /></g>
+        <g fill="none" stroke="#FFF" strokeWidth="2" opacity="0.8"><circle cx="128" cy="42" r="6" /><circle cx="138" cy="24" r="4" /><circle cx="210" cy="56" r="5" /><circle cx="50" cy="104" r="5" /><circle cx="286" cy="92" r="6" /></g>
+        <path d="M92 200 l3.500 7 l8 1 l-6 5.500 l1.500 8 l-7 -4 l-7 4 l1.500 -8 l-6 -5.500 l8 -1 Z" fill="#FB923C" />
+      </>
+    ),
+  },
   autumn: {
     sky: 'linear-gradient(#FFB978, #FFF1D0)',
     art: (

@@ -4,13 +4,13 @@ import { audio } from '../engine/audioEngine';
 import { faceTime, minutesMoved, type Time } from '../engine/clockMath';
 import { diagnose, helpGuide, lessonGuide } from '../engine/coach';
 import {
-  createTask, DURATION_PHASE, EXACT_PHASE, formatTime, isCorrect, isUnlocked, MIXED_PHASE, PHASES, SPEEDRUN_PHASE, SPOKEN_PHASE,
-  spokenAnswer, stageNumber, type Phase,
+  createTask, DURATION_PHASE, EXACT_PHASE, formatTime, isCorrect, isInWords, isMix, isUnlocked, MIRROR_PHASE, MIXED_PHASE, PHASES,
+  ROMAN_PHASE, SPEEDRUN_PHASE, spokenAnswer, stageNumber, type Phase,
 } from '../engine/gameEngine';
 import { advanceMission, missionOn } from '../engine/mission';
 import { nextGear, ownedGear, type Outfit } from '../engine/outfit';
 import {
-  applyWin, clearMistake, countCorrect, currentStreak, DAILY_GOAL, dayKey, markLesson, needsLesson,
+  applyWin, clearMistake, countCorrect, currentStreak, DAILY_GOAL, dayKey, finishSpeedrun, markLesson, needsLesson,
   recordFirstAnswer, recordMistake, type Progress,
 } from '../engine/progress';
 import { newReward, type Reward } from '../engine/rewards';
@@ -138,7 +138,7 @@ export const Game = ({
   const speedrun = useSpeedrun(finalScore => {
     audio.playLevelUp();
     setIsRecord(finalScore > progress.speedrunHighscore);
-    earn(p => ({ ...p, speedrunHighscore: Math.max(p.speedrunHighscore, finalScore) }));
+    earn(p => finishSpeedrun(p, finalScore));
   });
 
   const feedbackTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -206,6 +206,7 @@ export const Game = ({
   const enter = (next: Phase, withLesson = needsLesson(progress, next)) => {
     if (!isUnlocked(next, maxUnlockedPhase)) return;
     setTab(null);
+    setArrivingFrom(null);
     if (next !== phase) {
       updateProgress(p => ({ ...p, currentPhase: next }));
       speedrun.reset();
@@ -233,6 +234,13 @@ export const Game = ({
     setReward(null);
     if (!opened) return;
     setArrivingFrom(PHASES[PHASES.indexOf(opened) - 1]);
+    // After a speedrun the child first sees the result
+    if (!isSpeedrun) setTab('map');
+  };
+
+  const leaveSpeedrun = () => {
+    if (!arrivingFrom) return enter(MIXED_PHASE);
+    speedrun.reset();
     setTab('map');
   };
 
@@ -345,6 +353,7 @@ export const Game = ({
     snapMinutes: action.type === 'minute' ? action.snap ?? 5 : 5,
     minuteRing: step.minuteRing || showRing,
     hourRing: step.hourRing || showHourRing,
+    mirrored: step.mirrored,
     focus: step.focus,
     arc: !step.arc ? undefined
       : action.type !== 'advance' ? { from: 0, minutes: run.time.minute }
@@ -455,7 +464,7 @@ export const Game = ({
       <div className="app-container">
       <div className="clock-column">
         <div className={`clock-wrapper ${feedback === 'success' ? 'animate-pop' : feedback === 'fail' ? 'animate-shake' : ''}`}>
-          {guideClock ? <Clock {...guideClock} /> : (
+          {guideClock ? <Clock {...guideClock} roman={task.kind === ROMAN_PHASE} /> : (
             <Clock
               time={canTurn ? handTime : task.target}
               onChange={canTurn && !isBusy ? setHandTime : undefined}
@@ -464,6 +473,8 @@ export const Game = ({
               snapMinutes={task.kind === EXACT_PHASE ? 1 : 5}
               minuteRing={showRing}
               hourRing={showHourRing}
+              roman={task.kind === ROMAN_PHASE}
+              mirrored={task.kind === MIRROR_PHASE && feedback !== 'success'}
             />
           )}
           {counter && <span className="feedback-words minute-count">{counter}</span>}
@@ -505,7 +516,7 @@ export const Game = ({
           {run?.kind !== 'lesson' && (
             <>
               <div className={`phase-badge ${task.isReview || task.scene ? 'review' : ''}`}>
-                {task.isReview ? '🔁 Ponovimo to nalogo!' : task.scene ? `${task.scene.emoji} ${task.scene.text}` : phase === MIXED_PHASE ? `Mešano: ${PHASE_TITLES[task.kind]}` : PHASE_TITLES[phase]}
+                {task.isReview ? '🔁 Ponovimo to nalogo!' : task.scene ? `${task.scene.emoji} ${task.scene.text}` : isMix(phase) && !isSpeedrun ? `Mešano: ${PHASE_TITLES[task.kind]}` : PHASE_TITLES[phase]}
               </div>
 
               <h1 className={`task-title ${task.story ? 'task-story' : ''}`}>
@@ -513,7 +524,7 @@ export const Game = ({
                   <>
                     Nastavi uro na:
                     <span className={task.scene?.part ? 'with-part' : ''}>
-                      {task.kind === SPOKEN_PHASE
+                      {isInWords(task.kind)
                         ? <span className="task-time task-words">{answerText}</span>
                         : <span className="task-time">{formatTime(task.target)}</span>}
                       {task.scene?.part && <span className="task-part"> {task.scene.part}</span>}
@@ -543,7 +554,7 @@ export const Game = ({
           )}
 
           {!run && task.mode === 'choose' && (
-            <div className={`options-grid ${task.kind === SPOKEN_PHASE || isDuration ? 'options-words' : ''}`}>
+            <div className={`options-grid ${isInWords(task.kind) || isDuration ? 'options-words' : ''}`}>
               {task.options.map(({ time, label }) => {
                 const isSelected = choice === time;
                 return (
@@ -621,7 +632,7 @@ export const Game = ({
           score={speedrun.score}
           isRecord={isRecord}
           onRepeat={startSpeedrun}
-          onExit={() => enter(MIXED_PHASE)}
+          onExit={leaveSpeedrun}
         />
       )}
     </div>

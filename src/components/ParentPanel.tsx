@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { PHASE_NAMES } from '../content';
-import { formatTime, isUnlocked, MIXED_PHASE, PHASES, SPEEDRUN_PHASE, stageNumber, STORY_PHASES, WINS_TO_UNLOCK } from '../engine/gameEngine';
+import { formatTime, isMix, isUnlocked, PHASES, SPEEDRUN_PHASE, stageNumber, STORY_PHASES, WINS_TO_UNLOCK } from '../engine/gameEngine';
 import { isPhaseFinished } from '../engine/progress';
 import { lastWeek, skillReport, weakSkills, type Rating } from '../engine/report';
 import { spokenTime } from '../engine/slovenianTime';
@@ -91,7 +91,7 @@ const Report = ({ profile }: { profile: Profile }) => {
                       : `${wins} / ${WINS_TO_UNLOCK[phase]}`}
                   </td>
                   <td>
-                    {phase === MIXED_PHASE || phase === SPEEDRUN_PHASE ? 'šteje pri vrsti naloge'
+                    {isMix(phase) ? 'šteje pri vrsti naloge'
                       : answers === 0 ? '–'
                       : <>{firstTry} / {answers} {rating && <span className="rating">{RATINGS[rating]}</span>}</>}
                   </td>

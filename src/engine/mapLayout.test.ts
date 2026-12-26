@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { PHASES } from './gameEngine';
 import { mapLayout } from './mapLayout';
 
-const COUNT = 13;
+const COUNT = PHASES.length;
 
 describe('mapLayout', () => {
-  it.each([[1480, 700], [1160, 480], [1900, 800], [1000, 640]])('shows the whole world at once on %i x %i', (width, height) => {
+  it.each([[1480, 700], [1900, 800], [1280, 780]])('shows the whole world at once on %i x %i', (width, height) => {
     expect(mapLayout(COUNT, width, height).height).toBe(height);
   });
 
@@ -29,7 +30,7 @@ describe('mapLayout', () => {
   });
 
   it('knows the places left over in the last row', () => {
-    const { spots, empty } = mapLayout(COUNT, 390, 560);
+    const { spots, empty } = mapLayout(13, 390, 560);
     expect(empty).toHaveLength(1);
     expect(spots.length + empty.length).toBe(14);
   });

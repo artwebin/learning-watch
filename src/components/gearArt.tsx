@@ -167,6 +167,31 @@ const HEAD: Record<string, ReactNode> = {
       <circle cx="108" cy="26" r="7" fill="#FFF" stroke="#CBD5E1" strokeWidth="1.5" />
     </g>
   ),
+  laurel: (
+    <g transform="translate(0 11)">
+      <path d="M22 30 Q30 4 56 2 M98 30 Q90 4 64 2" fill="none" stroke="#A16207" strokeWidth="3" strokeLinecap="round" />
+      {[[22, 25, -20], [25, 15, 0], [32, 7, 22], [42, 1, 45], [53, -2, 65]].map(([x, y, a]) => (
+        <g key={x} fill="#FACC15" stroke="#A16207" strokeWidth="1.2">
+          <path transform={`translate(${x} ${y}) rotate(${a})`} d="M0 7 Q-9 -2 0 -13 Q9 -2 0 7 Z" /><path transform={`translate(${120 - x} ${y}) rotate(${-a})`} d="M0 7 Q-9 -2 0 -13 Q9 -2 0 7 Z" />
+        </g>
+      ))}
+    </g>
+  ),
+  cuckoo: (
+    <g strokeLinejoin="round">
+      <path d="M34 26 V2 L60 -20 L86 2 V26 Q60 33 34 26 Z" fill="#B87443" stroke="#78350F" strokeWidth="1.5" /><path d="M24 4 L60 -30 L96 4 L90 10 L60 -17 L30 10 Z" fill="#22A55B" stroke="#14532D" strokeWidth="1.5" />
+      <circle cx="49" cy="14" r="9" fill="#FFF" stroke="#FACC15" strokeWidth="3" /><path d="M49 14 V8 M49 14 H53" stroke="#1E1B4B" strokeWidth="2" strokeLinecap="round" />
+      <path d="M66 22 V8 q7 -8 14 0 v14 Z" fill="#451A03" /><path d="M69 18 q0 -9 8 -9 q7 0 7 6 l7 1.5 l-7 2.5 q-6 7 -15 -1 Z" fill="#38BDF8" /><circle cx="79" cy="13" r="1.6" fill="#1E1B4B" />
+    </g>
+  ),
+  'time-crown': (
+    <g strokeLinejoin="round">
+      <path d="M30 26 L22 -8 L41 4 L46 -16 L60 -4 L74 -16 L79 4 L98 -8 L90 26 Q60 34 30 26 Z" fill="#FACC15" stroke="#A16207" strokeWidth="2" />
+      <g fill="#A855F7" stroke="#FFF" strokeWidth="1.5"><circle cx="22" cy="-9" r="4.5" /><circle cx="98" cy="-9" r="4.5" /><circle cx="46" cy="-17" r="4.5" /><circle cx="74" cy="-17" r="4.5" /></g>
+      <circle cx="60" cy="11" r="13" fill="#FFF" stroke="#7C3AED" strokeWidth="3.5" /><path d="M60 11 V3 M60 11 L66 14.5" stroke="#1E1B4B" strokeWidth="2.5" strokeLinecap="round" />
+      <circle cx="38" cy="18" r="3" fill="#EF4444" /><circle cx="82" cy="18" r="3" fill="#EF4444" />
+    </g>
+  ),
 };
 
 const EYES: Record<string, ReactNode> = {
@@ -212,6 +237,19 @@ const EYES: Record<string, ReactNode> = {
     <g fill="none" stroke="#CA8A04">
       <circle cx="79" cy="48" r="19" strokeWidth="4.5" fill="rgba(255,255,255,0.2)" />
       <path d="M95 60 Q108 80 92 98" strokeWidth="2" strokeDasharray="3 2" />
+    </g>
+  ),
+  'crystal-glasses': (
+    <g fill="rgba(103,232,249,0.3)" stroke="#8B5CF6" strokeWidth="4" strokeLinejoin="round">
+      {[41, 79].map(x => <path key={x} transform={`translate(${x} 48)`} d="M-9 -19 H9 L19 -8 V8 L9 19 H-9 L-19 8 V-8 Z" />)}
+      <path d="M31 41 L38 34 M69 41 L76 34" stroke="#FFF" strokeWidth="3" strokeLinecap="round" />
+    </g>
+  ),
+  'rainbow-glasses': (
+    <g fill="none" strokeWidth="3">
+      {[41, 79].map(x => (
+        <g key={x}><circle cx={x} cy="48" r="23" stroke="#EF4444" /><circle cx={x} cy="48" r="20" stroke="#FACC15" /><circle cx={x} cy="48" r="17" stroke="#22C55E" /><circle cx={x} cy="48" r="14.5" stroke="#3B82F6" strokeWidth="2" /></g>
+      ))}
     </g>
   ),
 };
@@ -262,6 +300,12 @@ const NECK: Record<string, ReactNode> = {
       <path d="M60 106 V97 M60 106 L66 109" stroke="#DC2626" strokeWidth="2.5" strokeLinecap="round" />
     </g>
   ),
+  'star-chain': (
+    <g>
+      <path d="M26 74 Q60 104 94 74" fill="none" stroke="#A16207" strokeWidth="2.5" />
+      {[star(33, 81, 6, '#38BDF8'), star(45, 89, 7, '#F472B6'), star(60, 94, 11, '#FACC15'), star(75, 89, 7, '#4ADE80'), star(87, 81, 6, '#A78BFA')]}
+    </g>
+  ),
 };
 
 /** Drawn behind her. */
@@ -300,11 +344,25 @@ const BACK: Record<string, ReactNode> = {
       <path d="M-2 84 H18 M102 84 H122" stroke="#DC2626" strokeWidth="6" />
     </g>
   ),
+  'star-cape': (
+    <g>
+      <path d="M26 72 Q60 60 94 72 L124 136 Q92 128 60 138 Q28 128 -4 136 Z" fill="#312E81" stroke="#818CF8" strokeWidth="2.5" />
+      {[star(8, 118, 6, '#FDE047'), star(20, 98, 4, '#FFF'), star(112, 118, 6, '#FDE047'), star(100, 98, 4, '#FFF'), star(-1, 131, 3.5, '#FFF'), star(121, 131, 3.5, '#FFF')]}
+    </g>
+  ),
+  phoenix: (
+    <g strokeLinejoin="round">
+      <path d="M30 80 C14 50 -6 40 -26 22 C-24 40 -26 46 -34 54 C-26 60 -26 66 -30 78 C-20 80 -18 88 -18 100 C-6 96 0 104 6 114 C16 106 28 104 32 98 Z M90 80 C106 50 126 40 146 22 C144 40 146 46 154 54 C146 60 146 66 150 78 C140 80 138 88 138 100 C126 96 120 104 114 114 C104 106 92 104 88 98 Z" fill="#EF4444" stroke="#B91C1C" strokeWidth="2" />
+      <path d="M30 82 C14 62 0 54 -16 44 C-14 56 -16 62 -20 68 C-10 72 -8 80 -8 90 C4 86 12 92 18 100 L32 94 Z M90 82 C106 62 120 54 136 44 C134 56 136 62 140 68 C130 72 128 80 128 90 C116 86 108 92 102 100 L88 94 Z" fill="#F97316" />
+      <path d="M30 86 C18 74 8 68 -4 64 C-2 74 0 78 4 82 C12 80 18 86 22 92 L32 92 Z M90 86 C102 74 112 68 124 64 C122 74 120 78 116 82 C108 80 102 86 98 92 L88 92 Z" fill="#FDE047" />
+    </g>
+  ),
   backpack: <rect x="4" y="58" width="112" height="66" rx="20" fill="#F59E0B" stroke="#B45309" strokeWidth="2.5" />,
 };
 
 /** The part of a thing on her back that shows in front. */
 const BACK_FRONT: Record<string, ReactNode> = {
+  'star-cape': <><path d="M27 74 Q60 88 93 74" fill="none" stroke="#312E81" strokeWidth="6" />{star(60, 83, 7, '#FDE047')}</>,
   cape: <path d="M27 74 Q60 88 93 74" fill="none" stroke="#DC2626" strokeWidth="5" />,
   cloak: <path d="M25 72 Q60 92 95 72 L94 82 Q60 102 26 82 Z" fill="#FFF" stroke="#CBD5E1" strokeWidth="1.5" />,
   backpack: <path d="M32 74 Q28 96 32 116 M88 74 Q92 96 88 116" fill="none" stroke="#B45309" strokeWidth="6" />,
@@ -383,6 +441,18 @@ const HOLD: Record<string, ReactNode> = {
       {[petals(94, 84, '#F472B6', 7), petals(107, 76, '#A78BFA', 7), petals(119, 86, '#FB923C', 7)]}
     </g>
   ),
+  lantern: (
+    <g>
+      <circle cx="108" cy="100" r="25" fill="#FDE047" opacity="0.3" /><path d="M98 84 q10 -16 20 0" fill="none" stroke="#334155" strokeWidth="3" />
+      <path d="M96 84 h24 l-4 -6 h-16 Z M95 114 h26 v6 h-26 Z" fill="#DC2626" stroke="#7F1D1D" strokeWidth="1.5" /><rect x="98" y="84" width="20" height="30" fill="#FEF9C3" stroke="#334155" strokeWidth="2.5" />
+      <path d="M108 90 q9 11 0 19 q-9 -8 0 -19 Z" fill="#F97316" /><path d="M108 98 q4 6 0 10 q-4 -4 0 -10 Z" fill="#FDE047" />
+    </g>
+  ),
+  spyglass: (
+    <g transform="rotate(-38 104 104)" stroke="#78350F" strokeWidth="1.5">
+      <rect x="88" y="98" width="18" height="12" rx="2" fill="#FACC15" /><rect x="104" y="96" width="18" height="16" rx="2" fill="#B45309" /><rect x="120" y="93" width="20" height="22" rx="3" fill="#92400E" /><rect x="137" y="91" width="7" height="26" rx="3" fill="#FACC15" /><path d="M108 99 h10 M124 97 h11" stroke="#FFF" strokeOpacity="0.5" strokeWidth="2.5" />
+    </g>
+  ),
 };
 
 const FEET: Record<string, ReactNode> = {
@@ -403,6 +473,13 @@ const FEET: Record<string, ReactNode> = {
       <g fill="#F9A8D4" stroke="#DB2777" strokeWidth="1.5"><ellipse cx="43" cy="134" rx="15" ry="8" /><ellipse cx="77" cy="134" rx="15" ry="8" /></g>
       <g fill="#F9A8D4" stroke="#DB2777" strokeWidth="1.5"><ellipse cx="38" cy="122" rx="3" ry="8" /><ellipse cx="46" cy="122" rx="3" ry="8" /><ellipse cx="74" cy="122" rx="3" ry="8" /><ellipse cx="82" cy="122" rx="3" ry="8" /></g>
       <g fill="#1F2937"><circle cx="38" cy="133" r="1.6" /><circle cx="46" cy="133" r="1.6" /><circle cx="74" cy="133" r="1.6" /><circle cx="82" cy="133" r="1.6" /></g>
+    </g>
+  ),
+  'rocket-boots': (
+    <g strokeLinejoin="round">
+      <g fill="#F97316"><path d="M33 138 L41 154 L49 138 Z M71 138 L79 154 L87 138 Z" /></g><g fill="#FDE047"><path d="M37 138 L41 147 L45 138 Z M75 138 L79 147 L83 138 Z" /></g>
+      <g fill="#E2E8F0" stroke="#475569" strokeWidth="1.5"><path d="M37 116 H54 V138 H29 Q29 129 37 128 Z M83 116 H66 V138 H91 Q91 129 83 128 Z" /></g>
+      <path d="M36 121 H55 M65 121 H84" stroke="#EF4444" strokeWidth="4" /><path d="M30 134 H54 M66 134 H90" stroke="#38BDF8" strokeWidth="3" />
     </g>
   ),
 };
@@ -426,6 +503,7 @@ export const PLUMAGE: Record<string, Plumage> = {
   green: { body: '#4ADE80', dark: '#15803D', belly: '#DCFCE7', marks: '#86EFAC' },
   purple: { body: '#A78BFA', dark: '#6D28D9', belly: '#EDE9FE', marks: '#C4B5FD' },
   gold: { body: '#FACC15', dark: '#CA8A04', belly: '#FEF9C3', marks: '#FDE047' },
+  galaxy: { body: '#4C3FB0', dark: '#1E1B4B', belly: '#C7D2FE', marks: '#F0ABFC' },
   rainbow: { body: '', dark: '#7C3AED', belly: '#FFFBEB', marks: '#FCD34D' },
 };
 export const RAINBOW = ['#EF4444', '#F97316', '#FACC15', '#22C55E', '#3B82F6', '#8B5CF6'];

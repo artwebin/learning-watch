@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  dragHourHand, dragMinuteHand, hourHandAngle, minuteHandAngle, pointerAngle, type Hand, type Time,
+  dragHourHand, dragMinuteHand, hourHandAngle, minuteHandAngle, pointerAngle, ROMAN, type Hand, type Time,
 } from '../engine/clockMath';
 
 interface ClockProps {
@@ -28,6 +28,10 @@ interface ClockProps {
   hidden?: Hand;
   /** Number that lights up. */
   glow?: number;
+  /** Roman numerals on the face. */
+  roman?: boolean;
+  /** Shown as in a mirror; only for reading, the hands can't be moved. */
+  mirrored?: boolean;
 }
 
 const pointAt = (radius: number, degrees: number) => {
@@ -66,7 +70,7 @@ const Ring = ({ name, position, label }: { name: string; position: number; label
   </g>
 );
 
-const Numbers = ({ onPick, glow }: Pick<ClockProps, 'onPick' | 'glow'>) =>
+const Numbers = ({ onPick, glow, roman }: Pick<ClockProps, 'onPick' | 'glow' | 'roman'>) =>
   Array.from({ length: 12 }, (_, i) => {
     const number = i + 1;
     const { x, y } = pointAt(110, number * 30);
@@ -74,7 +78,7 @@ const Numbers = ({ onPick, glow }: Pick<ClockProps, 'onPick' | 'glow'>) =>
     return (
       <g
         key={number}
-        className={`clock-number ${pick ? 'pickable' : ''} ${glow === number ? 'glow' : ''}`}
+        className={`clock-number ${roman ? 'roman' : ''} ${pick ? 'pickable' : ''} ${glow === number ? 'glow' : ''}`}
         {...(pick && {
           role: 'button',
           tabIndex: 0,
@@ -89,7 +93,7 @@ const Numbers = ({ onPick, glow }: Pick<ClockProps, 'onPick' | 'glow'>) =>
         })}
       >
         <circle cx={x} cy={y} r="25" />
-        <text x={x} y={y} textAnchor="middle" dominantBaseline="central">{number}</text>
+        <text x={x} y={y} textAnchor="middle" dominantBaseline="central">{roman ? ROMAN[i] : number}</text>
       </g>
     );
   });
@@ -111,7 +115,7 @@ const Arc = ({ from, minutes }: { from: number; minutes: number }) => {
 };
 
 export const Clock = ({
-  time, onChange, snapMinutes = 5, onRelease, movable, onPick, minuteRing = false, hourRing = false, focus, arc, ghost, hidden, glow,
+  time, onChange, snapMinutes = 5, onRelease, movable, onPick, minuteRing = false, hourRing = false, focus, arc, ghost, hidden, glow, roman, mirrored,
 }: ClockProps) => {
   const [activeHand, setActiveHand] = useState<Hand | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -176,7 +180,7 @@ export const Clock = ({
     };
   }, []);
 
-  const canMove = (hand: Hand) => onChange !== undefined && (movable ?? hand) === hand;
+  const canMove = (hand: Hand) => !mirrored && onChange !== undefined && (movable ?? hand) === hand;
 
   const grab = (hand: Hand) => (e: React.PointerEvent | React.TouchEvent) => {
     if (!canMove(hand)) return;
@@ -213,7 +217,7 @@ export const Clock = ({
   const ghostAngle = ghost && (ghost.hand === 'minute' ? minuteHandAngle : hourHandAngle)(ghost.time);
 
   return (
-    <div ref={containerRef} className="clock">
+    <div ref={containerRef} className={`clock ${mirrored ? 'mirrored' : ''}`}>
       <svg viewBox={`${-margin} ${-margin} ${300 + 2 * margin} ${300 + 2 * margin}`} width="100%" height="100%">
         {hourRing && <Ring name="hour-ring" position={minuteRing ? 1 : 0} label={hour => hour + 12} />}
         {minuteRing && <Ring name="minute-ring" position={0} label={hour => hour * 5} />}
@@ -222,7 +226,7 @@ export const Clock = ({
         <circle cx="150" cy="150" r="88" fill="#EEF2FF" />
         {arc && arc.minutes > 0 && <Arc {...arc} />}
         {TICKS}
-        <Numbers onPick={onPick} glow={glow} />
+        <Numbers onPick={onPick} glow={glow} roman={roman} />
         {ghost && (
           <line
             className="hand-ghost"

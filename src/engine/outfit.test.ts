@@ -37,7 +37,8 @@ describe('wardrobe', () => {
   it('always shows the next thing to win with stars', () => {
     expect(nextGear({ score: 0 })).toMatchObject({ gear: { id: 'bow' }, left: 5, share: 0 });
     expect(nextGear({ score: 7 })).toMatchObject({ gear: { id: 'balloon' }, left: 3, share: 0.4 });
-    expect(nextGear({ score: 600 })).toBeNull();
+    expect(nextGear({ score: 600 })).toMatchObject({ gear: { id: 'rocket-boots' }, left: 50 });
+    expect(nextGear({ score: 1000 })).toBeNull();
   });
 
   it('surprises only with things already won', () => {

@@ -47,6 +47,12 @@ describe('album', () => {
     expect(new Set(albumStickers('luka', 9999)).size).toBe(ALBUM_SIZE);
   });
 
+  it('keeps the new pages for those who have filled the first four', () => {
+    const first = ALBUM.slice(0, 4).flatMap(t => t.stickers);
+    expect(new Set(albumStickers('luka', 480))).toEqual(new Set(first));
+    expect(first).not.toContain(albumStickers('luka', 490).at(-1));
+  });
+
   it('is different for every child', () => {
     // Chance alone gives two of the first ten in common; similar ids must not give many more.
     const ids = Array.from({ length: 40 }, (_, i) => `mfz1a2b3-${i}`);

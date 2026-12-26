@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sameFace } from './clockMath';
-import { createTask, EXACT_PHASE, isCorrect, isValidReview, MIXED_PHASE, PHASES, sceneTasks, SPEEDRUN_PHASE, SPOKEN_PHASE } from './gameEngine';
+import { createTask, EXACT_PHASE, FINAL_PHASE, isCorrect, isValidReview, MIXED_PHASE, PHASES, sceneTasks, SPEEDRUN_PHASE, SPOKEN_PHASE } from './gameEngine';
 import { DAY_EVENTS, dayPart, eventTime, isTimeOfDay } from './routine';
 
 const RUNS = 2000;
@@ -56,7 +56,7 @@ describe('tasks from the day', () => {
       }
       previous = task;
     }
-    const expectsScenes = [1, 2, 3, 4, 5, SPOKEN_PHASE, MIXED_PHASE].includes(phase);
+    const expectsScenes = [1, 2, 3, 4, 5, SPOKEN_PHASE, MIXED_PHASE, FINAL_PHASE].includes(phase);
     expect(scenes > 0).toBe(expectsScenes);
     if (phase === SPEEDRUN_PHASE) expect(scenes).toBe(0);
   });

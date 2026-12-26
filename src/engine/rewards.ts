@@ -13,9 +13,9 @@ const theme = (title: string, items: [emoji: string, name: string][]) =>
 
 /**
  * Which stickers a child owns is worked out from the stars and this list, not saved.
- * Adding or removing a sticker would therefore change the albums children already have.
+ * Changing it would therefore change the albums children already have. New stickers go to MORE_PAGES.
  */
-export const ALBUM = [
+const FIRST_PAGES = [
   theme('Živali', [
     ['🐶', 'kuža'], ['🐱', 'muca'], ['🐨', 'koala'], ['🦒', 'žirafa'], ['🐘', 'slon'], ['🐧', 'pingvin'],
     ['🦔', 'jež'], ['🐝', 'čebela'], ['🦋', 'metulj'], ['🐳', 'kit'], ['🦜', 'papiga'], ['🐿️', 'veverica'],
@@ -34,8 +34,20 @@ export const ALBUM = [
   ]),
 ];
 
-const ALL_STICKERS = ALBUM.flatMap(t => t.stickers);
-export const ALBUM_SIZE = ALL_STICKERS.length;
+/** Won only after all of the first pages, so that nobody's album is mixed anew. */
+const MORE_PAGES = [
+  theme('Morje', [
+    ['🐙', 'hobotnica'], ['🐠', 'ribica'], ['🦀', 'rakec'], ['🐬', 'delfin'], ['🦈', 'morski pes'], ['🐢', 'želva'],
+    ['🦞', 'jastog'], ['🐚', 'školjka'], ['🐡', 'napihovalka'], ['🦑', 'ligenj'], ['🦦', 'vidra'], ['🦐', 'kozica'],
+  ]),
+  theme('Šport in glasba', [
+    ['⚽', 'nogomet'], ['🏀', 'košarka'], ['🎾', 'tenis'], ['🏓', 'namizni tenis'], ['⛸️', 'drsalke'], ['🛹', 'rolka'],
+    ['🎸', 'kitara'], ['🥁', 'boben'], ['🎺', 'trobenta'], ['🎻', 'violina'], ['🎹', 'klavir'], ['🪁', 'zmaj'],
+  ]),
+];
+
+export const ALBUM = [...FIRST_PAGES, ...MORE_PAGES];
+export const ALBUM_SIZE = ALBUM.flatMap(t => t.stickers).length;
 export const STARS_PER_STICKER = 10;
 
 /** Special stickers for practising several days in a row. */
@@ -57,9 +69,11 @@ const hash = (text: string): number => {
 
 /** Album stickers in the order they were won. The order is mixed differently for every child. */
 export const albumStickers = (profileId: string, score: number): Sticker[] =>
-  ALL_STICKERS
-    .map(sticker => ({ sticker, order: hash(`${profileId}:${sticker.name}`) }))
-    .sort((a, b) => a.order - b.order)
+  [FIRST_PAGES, MORE_PAGES]
+    .flatMap(pages => pages
+      .flatMap(t => t.stickers)
+      .map(sticker => ({ sticker, order: hash(`${profileId}:${sticker.name}`) }))
+      .sort((a, b) => a.order - b.order))
     .slice(0, Math.floor(score / STARS_PER_STICKER))
     .map(({ sticker }) => sticker);
 
@@ -73,7 +87,7 @@ export interface Reward {
   gear: Gear[];
   /** Tika's task of the day was just finished. */
   mission: boolean;
-  /** All stages are done, so Tika's house has just opened. */
+  /** The first journey is done, so Tika's house has just opened. */
   home: boolean;
 }
 

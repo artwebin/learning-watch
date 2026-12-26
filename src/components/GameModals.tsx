@@ -41,7 +41,7 @@ export const RewardModal = ({ reward, outfit, onOutfitChange, onClose }: ClosePr
       </div>
     )}
     {reward.gear.length > 0 && <NewGear gear={reward.gear} outfit={outfit} onOutfitChange={onOutfitChange} />}
-    {reward.home && <p>🏡 Vse stopnje so opravljene! Odprta je <strong>Tikina hišica</strong>, ki jo lahko opremiš s svojimi zvezdicami.</p>}
+    {reward.home && <p>🏡 Prvih 13 stopenj je opravljenih! Odprta je <strong>Tikina hišica</strong>, ki jo lahko opremiš s svojimi zvezdicami.</p>}
     {reward.mission && <p>🦉 Tikina naloga dneva je opravljena! Zanjo dobiš še <strong>{starsText(MISSION_STARS)}</strong>.</p>}
     {reward.streak && (
       <p>

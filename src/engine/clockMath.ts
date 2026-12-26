@@ -8,6 +8,9 @@ export interface Time {
 
 const HALF_DAY = 12 * 60;
 
+/** Numbers 1-12 on an old clock face, the first one at index 0. */
+export const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+
 const mod = (n: number, m: number) => ((n % m) + m) % m;
 
 /** Minutes past 12 on a 12-hour face (0-719). */
@@ -35,6 +38,9 @@ export const addMinutes = ({ hour, minute }: Time, minutes: number): Time => {
 
 /** 15:20 as the hands show it: 3:20. */
 export const faceTime = (time: Time): Time => fromFaceMinutes(toFaceMinutes(time));
+
+/** What a clock in a mirror seems to show: 3:20 looks like 8:40. */
+export const mirrorTime = (time: Time): Time => fromFaceMinutes(-toFaceMinutes(time));
 
 export const minuteHandAngle = ({ minute }: Time): number => minute * 6;
 
