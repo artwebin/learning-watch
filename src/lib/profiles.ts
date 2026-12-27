@@ -4,7 +4,7 @@ import { DAY_EVENTS, isTimeOfDay, type Routine } from '../engine/routine';
 import {
   CHORE_EMOJI, MAX_CHORE_LABEL, MAX_CHORES, USUAL_CHORES, type Chore,
 } from '../engine/chores';
-import { BEDS, FLOWER_IDS, HOME_ITEMS, place, type Plant } from '../engine/home';
+import { BEDS, PLANT_IDS, HOME_ITEMS, place, type Plant } from '../engine/home';
 import { FIRST_GEAR, GEAR, type Outfit } from '../engine/outfit';
 import { GAME_KEYS, latestDays, MAX_RECENT, MAX_REVIEW, MISSION_IDS, newProgress, openAfterSpeedrun, type Progress } from '../engine/progress';
 
@@ -134,7 +134,7 @@ const parseMission = (raw: unknown): Progress['mission'] => {
 };
 
 const parsePlant = (raw: unknown): Plant | null => {
-  const flower = isRecord(raw) && FLOWER_IDS.find(f => f === raw.flower);
+  const flower = isRecord(raw) && PLANT_IDS.find(f => f === raw.flower);
   if (!isRecord(raw) || !flower || !toCount(raw.sownAt) || !toCount(raw.bloomsAt)) return null;
   return { flower, sownAt: toCount(raw.sownAt), bloomsAt: toCount(raw.bloomsAt), solved: raw.solved === true };
 };
@@ -155,7 +155,7 @@ const parseHome = (raw: unknown): Progress['home'] => {
     }, []),
     beds: Array.from({ length: BEDS }, (_, i) => parsePlant(beds[i])),
     picked: Object.fromEntries(
-      FLOWER_IDS.map(f => [f, isRecord(picked) ? toCount(picked[f]) : 0] as const).filter(([, count]) => count > 0),
+      PLANT_IDS.map(f => [f, isRecord(picked) ? toCount(picked[f]) : 0] as const).filter(([, count]) => count > 0),
     ),
     alarm: isRecord(alarm) && typeof alarm.day === 'string' && alarmTime && isTimeOfDay(alarmTime)
       ? { day: alarm.day, ...alarmTime } : null,

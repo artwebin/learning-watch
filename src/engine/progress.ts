@@ -1,5 +1,5 @@
 import { sameFace, type Time } from './clockMath';
-import type { FlowerId, Plant } from './home';
+import type { PlantId, Plant } from './home';
 import { PHASES, SPEEDRUN_PHASE, WINS_TO_UNLOCK, type Phase, type ReviewItem, type Task } from './gameEngine';
 
 export interface Progress {
@@ -38,9 +38,9 @@ export interface HomeState {
   /** Ids of the bought things, and of those that now stand in the rooms. */
   owned: string[];
   shown: string[];
-  /** Flower beds; null is an empty one. */
+  /** The beds of the garden and then of the field; null is an empty one. */
   beds: (Plant | null)[];
-  picked: Partial<Record<FlowerId, number>>;
+  picked: Partial<Record<PlantId, number>>;
   /** Tika's alarm, set on this day for the next morning. */
   alarm: ({ day: string } & Time) | null;
 }
@@ -88,7 +88,7 @@ export const newProgress = (): Progress => ({
   choreSets: 0,
   calendarWins: 0,
   mission: { day: '', id: 'tasks', count: 0, done: false },
-  home: { spent: 0, owned: [], shown: [], beds: [null, null, null, null, null, null], picked: {}, alarm: null },
+  home: { spent: 0, owned: [], shown: [], beds: Array<null>(12).fill(null), picked: {}, alarm: null },
 });
 
 /** Adds one correct answer; on the highest phase it may unlock and enter the next one. */

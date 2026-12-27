@@ -2,8 +2,8 @@ import { useRef, useState } from 'react';
 import { audio } from '../engine/audioEngine';
 import { FIRST_JOURNEY, formatTime } from '../engine/gameEngine';
 import {
-  buyItem, FLOWER_IDS, FLOWERS, growth, HOME_ITEMS, isAlarmSet, isHomeOpen, itemsIn, lightAt, pickFlower, ROOMS, SEED_PRICE, sowSeed, stagesDone,
-  tikaNow, timeOf, toggleItem, wallet, type FlowerId, type HomeItem, type Room,
+  buyItem, growth, HOME_ITEMS, isAlarmSet, isHomeOpen, isProduce, itemsIn, lightAt, pickFlower, PLANTS, plantsIn, PLOT_BEDS, plotOf, ROOMS, SEED_PRICE, sowSeed,
+  stagesDone, tikaNow, timeOf, toggleItem, wallet, willBloom, type PlantId, type HomeItem, type Room,
 } from '../engine/home';
 import { dayKey, type Progress } from '../engine/progress';
 import { durationText, spokenTime } from '../engine/slovenianTime';
@@ -12,7 +12,7 @@ import type { Profile } from '../lib/profiles';
 import { Icon } from './art/icons';
 import { Scenery } from './art/Scenery';
 import { TikaSays } from './GuidePanel';
-import { Flower, HomeScene, ItemPicture } from './HomeScene';
+import { Flower, HomeScene, ItemPicture, SeedPicture } from './HomeScene';
 import { AlarmScreen, BloomScreen } from './HomeTasks';
 import { BigButton, HubScreen } from './ui';
 
@@ -29,7 +29,7 @@ interface Props {
   onMap: () => void;
 }
 
-const ROOM_NAMES: Record<Room, string> = { living: 'Dnevna soba', bedroom: 'Spalnica', garden: 'Vrt' };
+const ROOM_NAMES: Record<Room, string> = { living: 'Dnevna soba', bedroom: 'Spalnica', garden: 'Vrt', field: 'Njiva' };
 
 /** The child is setting the alarm, or working out when the flower in this bed blooms. */
 type OpenTask = 'alarm' | number | null;
@@ -123,7 +123,7 @@ const OpenHome = ({ profile, onSay, onChange, onPlay, onRoundEnd }: Props) => {
     tell(`Juhu, novo v hišici: ${item.name}!`);
   };
 
-  const sow = (flower: FlowerId) => {
+  const sow = (flower: PlantId) => {
     if (bed === null) return;
     const moment = new Date().getTime();
     onChange(p => sowSeed(p, bed, flower, moment));
@@ -137,19 +137,19 @@ const OpenHome = ({ profile, onSay, onChange, onPlay, onRoundEnd }: Props) => {
     clear();
     if (!plant) {
       setBed(index);
-      onSay('Katero rožo posejemo?');
+      onSay(plotOf(index) === 'field' ? 'Kaj posejemo?' : 'Katero rožo posejemo?');
       return;
     }
-    const { name } = FLOWERS[plant.flower];
+    const { name } = PLANTS[plant.flower];
     if (growth(plant, now.getTime()) === 'bloom') {
       onChange(p => pickFlower(p, index, now.getTime()));
       audio.playSuccess();
-      tell(`Tvoj šopek ima novo rožo: ${name}. V dnevni sobi je že v vazi!`);
+      tell(isProduce(plant.flower) ? `Njam, ${name}! Zdaj je v Tikinem zaboju.` : `Tvoj šopek ima novo rožo: ${name}. V dnevni sobi je že v vazi!`);
     } else if (!plant.solved) {
       setTask(index);
     } else {
       const left = Math.max(1, Math.ceil((plant.bloomsAt - now.getTime()) / 60_000));
-      tell(`${name[0].toUpperCase()}${name.slice(1)} zacveti ob ${formatTime(timeOf(plant.bloomsAt))}. Do takrat: ${durationText(left)}.`);
+      tell(`${willBloom(plant.flower)} ob ${formatTime(timeOf(plant.bloomsAt))}. Do takrat: ${durationText(left)}.`);
     }
   };
 
@@ -160,6 +160,8 @@ const OpenHome = ({ profile, onSay, onChange, onPlay, onRoundEnd }: Props) => {
     if (alarmDone && home.alarm) tell(`Budilka bo zvonila ob ${formatTime(home.alarm)}. Jutri jo lahko nastaviš znova.`);
     else setTask('alarm');
   };
+  const plot = room === 'garden' || room === 'field' ? room : null;
+  const timesPicked = (id: PlantId) => home.picked[id] ?? 0;
   const missing = tried ? tried.price - stars : 0;
 
   return (
@@ -180,17 +182,18 @@ const OpenHome = ({ profile, onSay, onChange, onPlay, onRoundEnd }: Props) => {
               <button type="button" className="spot-btn wall-clock" aria-label="Koliko je ura?" onClick={() => { clear(); tell(`Ura je ${formatTime(time)}. Rečemo: ${spokenTime(time)}.`); }} />
             )}
             {room === 'bedroom' && <button type="button" className="spot-btn night-clock" aria-label="Tikina budilka" onClick={touchAlarm} />}
-            {room === 'garden' && (
+            {plot && (
               <div className="beds">
                 {home.beds.map((plant, i) => {
+                  if (plotOf(i) !== plot) return null;
                   const stage = plant && growth(plant, now.getTime());
-                  const name = plant && FLOWERS[plant.flower].name;
+                  const name = plant && PLANTS[plant.flower].name;
                   return (
                     <button
                       type="button"
                       key={i}
                       className={`bed ${i === bed ? 'selected' : ''}`}
-                      aria-label={!plant ? `Gredica ${i + 1}: prazna` : `Gredica ${i + 1}: ${name}${stage === 'bloom' ? ', cveti' : ', raste'}`}
+                      aria-label={!plant ? `Gredica ${i % PLOT_BEDS + 1}: prazna` : `Gredica ${i % PLOT_BEDS + 1}: ${name}${stage === 'bloom' ? (isProduce(plant.flower) ? ', zrelo' : ', cveti') : ', raste'}`}
                       onClick={() => touchBed(i)}
                     >
                       {plant && stage ? <Flower flower={plant.flower} growth={stage} /> : <span className="bed-plus" aria-hidden="true">+</span>}
@@ -220,22 +223,34 @@ const OpenHome = ({ profile, onSay, onChange, onPlay, onRoundEnd }: Props) => {
 
         <div className="home-shelf">
           <div className="shelf-head">
-            <h2>{bed !== null ? 'Izberi seme' : 'Trgovina'}</h2>
+            <h2>{bed !== null ? 'Izberi seme' : room === 'field' ? 'Tikin zaboj' : 'Trgovina'}</h2>
             <span className="wallet">Za nakupe: <strong>{stars}</strong> <Icon name="star" /></span>
           </div>
           {room === 'garden' && bed === null && <p className="shelf-note">Tapni prazno gredico in posej rožo!</p>}
-          {bed !== null ? (
+          {room === 'field' && bed === null && <p className="shelf-note">Tapni prazno gredico in posej zelenjavo ali sadje!</p>}
+          {plot && bed !== null ? (
             <div className="home-goods">
-              {FLOWER_IDS.map(id => (
+              {plantsIn(plot).map(id => (
                 <button type="button" key={id} className="good" disabled={stars < SEED_PRICE} onClick={() => sow(id)}>
-                  <Flower flower={id} />
-                  <strong>{FLOWERS[id].name}</strong>
-                  <span>raste {durationText(FLOWERS[id].minutes).replace('1 ura', '1 uro')}</span>
+                  <SeedPicture id={id} />
+                  <strong>{PLANTS[id].name}</strong>
+                  <span>raste {durationText(PLANTS[id].minutes).replace('1 ura', '1 uro')}</span>
                   <span className="price">{SEED_PRICE} <Icon name="star" /></span>
+                  {timesPicked(id) > 0 && <span className="good-count" aria-label={`Pobrano: ${timesPicked(id)}`}>{timesPicked(id)}×</span>}
                 </button>
               ))}
-              <button type="button" className="good good-back" onClick={clear}>← Nazaj v trgovino</button>
+              <button type="button" className="good good-back" onClick={clear}>← Nazaj</button>
             </div>
+          ) : room === 'field' ? (
+            <ul className="home-goods">
+              {plantsIn('field').map(id => (
+                <li key={id} className={`good crop ${timesPicked(id) ? '' : 'missing'}`}>
+                  <SeedPicture id={id} />
+                  <strong>{PLANTS[id].name}</strong>
+                  <span>{timesPicked(id) ? `pobrano: ${timesPicked(id)}` : 'še ne'}</span>
+                </li>
+              ))}
+            </ul>
           ) : (
             <div key={room} className="home-goods">
               {itemsIn(room).map(item => {
@@ -258,7 +273,11 @@ const OpenHome = ({ profile, onSay, onChange, onPlay, onRoundEnd }: Props) => {
               })}
             </div>
           )}
-          <p className="shelf-count">V hišici: {home.owned.length} / {HOME_ITEMS.length} stvari</p>
+          <p className="shelf-count">
+            {plot && (bed !== null || room === 'field')
+              ? `Pobrane vrste: ${plantsIn(plot).filter(timesPicked).length} / ${plantsIn(plot).length}`
+              : `V hišici: ${home.owned.length} / ${HOME_ITEMS.length} stvari`}
+          </p>
         </div>
       </HubScreen>
     </>

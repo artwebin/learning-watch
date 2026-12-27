@@ -226,6 +226,8 @@ describe("Tika's house", () => {
       picked: { daisy: 2 }, alarm: { day: '2026-03-02', hour: 7, minute: 15 },
     };
     saveStore(store);
+    // Older profiles have only the six beds of the garden; the field is added to them.
+    store.profiles[0].progress.home.beds.push(...Array<null>(6).fill(null));
     expect(loadStore()).toEqual(store);
   });
 

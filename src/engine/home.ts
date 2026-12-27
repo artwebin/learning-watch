@@ -6,8 +6,8 @@ import { DAY_EVENTS, eventTime, type EventId, type Routine } from './routine';
 import { durationText, minutesText, spokenTime } from './slovenianTime';
 
 /** Tika's house: opened after the first journey, furnished with the stars the child has collected. */
-export type Room = 'living' | 'bedroom' | 'garden';
-export const ROOMS: readonly Room[] = ['living', 'bedroom', 'garden'];
+export type Room = 'living' | 'bedroom' | 'garden' | 'field';
+export const ROOMS: readonly Room[] = ['living', 'bedroom', 'garden', 'field'];
 
 export interface HomeItem {
   id: string;
@@ -108,21 +108,57 @@ export const toggleItem = (progress: Progress, item: HomeItem): Progress => {
 
 /* --- The garden --- */
 
-export const FLOWER_IDS = ['daisy', 'tulip', 'sunflower', 'rose', 'rainbow'] as const;
-export type FlowerId = (typeof FLOWER_IDS)[number];
+const FLOWER_LIST = ['snowdrop', 'daisy', 'tulip', 'pansy', 'poppy', 'sunflower', 'lavender', 'rose', 'rainbow', 'starflower'] as const;
+const PRODUCE_LIST = ['radish', 'lettuce', 'strawberry', 'carrot', 'tomato', 'blueberry', 'corn', 'watermelon', 'pumpkin', 'bean'] as const;
+export type FlowerId = (typeof FLOWER_LIST)[number];
+export type ProduceId = (typeof PRODUCE_LIST)[number];
+export type PlantId = FlowerId | ProduceId;
 
-export const FLOWERS: Record<FlowerId, { name: string; minutes: number }> = {
+/** Ids are saved in profiles, so they must not change. */
+export const PLANT_IDS: readonly PlantId[] = [...FLOWER_LIST, ...PRODUCE_LIST];
+export const isProduce = (id: PlantId): id is ProduceId => PRODUCE_LIST.some(p => p === id);
+
+/** Where seeds are sown: flowers in the garden, vegetables and fruit in the field. */
+export type Plot = 'garden' | 'field';
+export const plantsIn = (plot: Plot): readonly PlantId[] => (plot === 'garden' ? FLOWER_LIST : PRODUCE_LIST);
+
+/** Minutes are whole fives, so that the time can be set with the hands. */
+export const PLANTS: Record<PlantId, { name: string; minutes: number }> = {
+  snowdrop: { name: 'zvonček', minutes: 20 },
   daisy: { name: 'marjetica', minutes: 30 },
   tulip: { name: 'tulipan', minutes: 45 },
+  pansy: { name: 'mačeha', minutes: 60 },
+  poppy: { name: 'mak', minutes: 75 },
   sunflower: { name: 'sončnica', minutes: 90 },
+  lavender: { name: 'sivka', minutes: 105 },
   rose: { name: 'vrtnica', minutes: 120 },
   rainbow: { name: 'mavrična roža', minutes: 180 },
+  starflower: { name: 'zvezdna roža', minutes: 240 },
+  radish: { name: 'redkvica', minutes: 15 },
+  lettuce: { name: 'solata', minutes: 25 },
+  strawberry: { name: 'jagoda', minutes: 40 },
+  carrot: { name: 'korenček', minutes: 50 },
+  tomato: { name: 'paradižnik', minutes: 80 },
+  blueberry: { name: 'borovnica', minutes: 100 },
+  corn: { name: 'koruza', minutes: 135 },
+  watermelon: { name: 'lubenica', minutes: 150 },
+  pumpkin: { name: 'buča', minutes: 210 },
+  bean: { name: 'čarobni fižol', minutes: 240 },
 };
 export const SEED_PRICE = 3;
-export const BEDS = 6;
+/** In each plot. The garden has the first beds, as in older profiles, and the field those after them. */
+export const PLOT_BEDS = 6;
+export const BEDS = 2 * PLOT_BEDS;
+export const plotOf = (bed: number): Plot => (bed < PLOT_BEDS ? 'garden' : 'field');
+
+/** "Vrtnica zacveti", "Koruza dozori" */
+export const willBloom = (id: PlantId): string => {
+  const { name } = PLANTS[id];
+  return `${name[0].toUpperCase()}${name.slice(1)} ${isProduce(id) ? 'dozori' : 'zacveti'}`;
+};
 
 export interface Plant {
-  flower: FlowerId;
+  flower: PlantId;
   /** Moments in milliseconds. */
   sownAt: number;
   bloomsAt: number;
@@ -136,11 +172,11 @@ const MINUTE = 60_000;
 const FIVE_MINUTES = 5 * MINUTE;
 
 /** Counted from the last five minutes, so that the time can be set with the hands. */
-export const sowSeed = (progress: Progress, bed: number, flower: FlowerId, now: number): Progress => {
-  if (bed < 0 || bed >= BEDS || progress.home.beds[bed] || wallet(progress) < SEED_PRICE) return progress;
+export const sowSeed = (progress: Progress, bed: number, flower: PlantId, now: number): Progress => {
+  if (bed < 0 || bed >= BEDS || !plantsIn(plotOf(bed)).includes(flower) || progress.home.beds[bed] || wallet(progress) < SEED_PRICE) return progress;
   const paid = spend(progress, SEED_PRICE);
   const sownAt = Math.floor(now / FIVE_MINUTES) * FIVE_MINUTES;
-  const plant: Plant = { flower, sownAt, bloomsAt: sownAt + FLOWERS[flower].minutes * MINUTE, solved: false };
+  const plant: Plant = { flower, sownAt, bloomsAt: sownAt + PLANTS[flower].minutes * MINUTE, solved: false };
   return { ...paid, home: { ...paid.home, beds: paid.home.beds.map((b, i) => (i === bed ? plant : b)) } };
 };
 
@@ -148,7 +184,7 @@ export const sowSeed = (progress: Progress, bed: number, flower: FlowerId, now: 
 export const growth = ({ sownAt, bloomsAt }: Plant, now: number): Growth =>
   now >= bloomsAt ? 'bloom' : now - sownAt >= (bloomsAt - sownAt) / 2 ? 'bud' : 'sprout';
 
-/** Takes a flower in bloom to the vase and leaves the bed free. */
+/** Takes a flower in bloom to the vase, or what is ripe to the basket, and leaves the bed free. */
 export const pickFlower = (progress: Progress, bed: number, now: number): Progress => {
   const { home } = progress;
   const plant = home.beds[bed];
@@ -194,13 +230,12 @@ export const createBloomTask = (plant: Plant): BloomTask => {
 };
 
 export const bloomRequest = ({ plant }: BloomTask): string => {
-  const { name, minutes } = FLOWERS[plant.flower];
-  const flower = name[0].toUpperCase() + name.slice(1);
-  return `Posejano ob ${formatTime(timeOf(plant.sownAt))}. ${flower} zacveti čez ${durationAfter(minutes)}. Kdaj bo to?`;
+  const { minutes } = PLANTS[plant.flower];
+  return `Posejano ob ${formatTime(timeOf(plant.sownAt))}. ${willBloom(plant.flower)} čez ${durationAfter(minutes)}. Kdaj bo to?`;
 };
 
 export const bloomHint = ({ plant, task }: BloomTask, answer: Time): string => {
-  const { minutes } = FLOWERS[plant.flower];
+  const { minutes } = PLANTS[plant.flower];
   const start = formatTime(timeOf(plant.sownAt));
   if (sameFace(answer, task.start)) return `Takrat je bilo posejano. Zavrti zeleni kazalec za ${durationAfter(minutes)} naprej!`;
   const circles = minutes % 60 === 0 && minutes > 60 ? ' Vsak cel krog je 1 ura.' : '';
@@ -294,7 +329,8 @@ export const tikaNow = (now: Date, routine: Routine, { home }: Pick<Progress, 'h
   if (since(usualTime(routine, 'lunch')) < 40) return { room: 'living', doing: 'eat', text: 'Tika je pri kosilu.' };
   if (since(usualTime(routine, 'dinner')) < 40) return { room: 'living', doing: 'eat', text: 'Tika večerja.' };
   const hour = now.getHours();
-  if (hour >= 14 && hour < 18) return { room: 'garden', doing: 'garden', text: 'Tika je na vrtu in zaliva rože.' };
+  if (hour === 16 || hour === 17) return { room: 'field', doing: 'garden', text: 'Tika je na njivi in zaliva zelenjavo.' };
+  if (hour === 14 || hour === 15) return { room: 'garden', doing: 'garden', text: 'Tika je na vrtu in zaliva rože.' };
   return { room: 'living', doing: 'read', text: 'Tika bere knjigo v dnevni sobi.' };
 };
 

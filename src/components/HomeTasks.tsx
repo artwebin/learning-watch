@@ -1,5 +1,5 @@
 import {
-  alarmHint, bloomHint, bloomRequest, createAlarm, createBloomTask, setAlarm, solveBloom, type AlarmTask, type BloomTask, type Plant,
+  alarmHint, bloomHint, bloomRequest, createAlarm, createBloomTask, isProduce, setAlarm, solveBloom, type AlarmTask, type BloomTask, type Plant,
 } from '../engine/home';
 import { formatTime } from '../engine/gameEngine';
 import type { Progress } from '../engine/progress';
@@ -62,7 +62,7 @@ export const BloomScreen = ({ profile, plant, bed, onSay, onPlay, onClose }: Tas
   const { item, hint, fails, isRight } = round;
 
   return (
-    <PlayScreen title="Nova roža" className="play-workshop" stars={profile.progress.score} backdrop={<Scenery theme="meadow" />} onBack={() => onClose(isRight)}>
+    <PlayScreen title={isProduce(plant.flower) ? 'Nov pridelek' : 'Nova roža'} className="play-workshop" stars={profile.progress.score} backdrop={<Scenery theme="meadow" />} onBack={() => onClose(isRight)}>
       <div className="workshop bloom-task">
         <div className="workshop-guest">
           <TikaSays outfit={profile.outfit} text={isRight ? hint : bloomRequest(item)} happy={isRight}>

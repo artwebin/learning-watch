@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { FLOWER_IDS, HOME_ITEMS, type Doing, type FlowerId, type Growth, type Light, type Room, type TikaNow } from '../engine/home';
+import { HOME_ITEMS, isProduce, plantsIn, type Doing, type FlowerId, type Growth, type PlantId, type Light, type Room, type TikaNow } from '../engine/home';
 import type { HomeState } from '../engine/progress';
 import { hourHandAngle, minuteHandAngle, type Time } from '../engine/clockMath';
 import type { Outfit } from '../engine/outfit';
 import { FLOWER_ART, HOME_ART, PILLOW } from './homeArt';
+import { CROP_ART, PRODUCE_ART } from './produceArt';
 import { Tika } from './Tika';
 
 /** A thing from the shop on its own. */
@@ -12,14 +13,18 @@ export const ItemPicture = ({ id }: { id: string }) => {
   return <svg className="item-picture" viewBox={box} aria-hidden="true">{art}{front}{glow}</svg>;
 };
 
-export const Flower = ({ flower, growth = 'bloom' }: { flower: FlowerId; growth?: Growth }) => (
+/** What the child picks: the flower with its stem, or the fruit alone. */
+export const SeedPicture = ({ id }: { id: PlantId }) =>
+  isProduce(id) ? <svg viewBox="0 0 100 100" aria-hidden="true">{PRODUCE_ART[id]}</svg> : <Flower flower={id} />;
+
+export const Flower = ({ flower, growth = 'bloom' }: { flower: PlantId; growth?: Growth }) => (
   <svg className={`flower ${growth}`} viewBox="0 0 100 120" aria-hidden="true">
     {growth === 'sprout' ? (
       <path d="M50 112 V88 M50 92 q-20 0 -22 -18 q20 0 22 18 q2 -18 22 -20 q0 20 -22 20" fill="#5DB56F" stroke="#479E70" strokeWidth="5" strokeLinejoin="round" />
-    ) : (
+    ) : growth === 'bloom' && isProduce(flower) ? CROP_ART[flower] : (
       <>
         <path d="M50 112 V50 M50 98 q-22 0 -26 -18 q22 -2 26 18 q4 -18 26 -18 q-2 18 -26 18" fill="#5DB56F" stroke="#479E70" strokeWidth="5" strokeLinejoin="round" />
-        {growth === 'bloom' ? FLOWER_ART[flower] : <path d="M50 20 q20 22 0 40 q-20 -18 0 -40 Z M36 48 q4 16 14 16 t14 -16" fill="#8FD694" stroke="#479E70" strokeWidth="4" />}
+        {growth === 'bloom' && !isProduce(flower) ? FLOWER_ART[flower] : <path d="M50 20 q20 22 0 40 q-20 -18 0 -40 Z M36 48 q4 16 14 16 t14 -16" fill="#8FD694" stroke="#479E70" strokeWidth="4" />}
       </>
     )}
   </svg>
@@ -66,7 +71,7 @@ const Walls = ({ colour, floor, plank }: { colour: string; floor: string; plank:
 
 /** Flowers picked in the garden, on the window sill of the living room. */
 const Vase = ({ picked }: { picked: HomeState['picked'] }) => {
-  const kinds = FLOWER_IDS.filter(f => picked[f]).slice(-3);
+  const kinds = plantsIn('garden').filter((f): f is FlowerId => !isProduce(f) && !!picked[f]).slice(-3);
   if (kinds.length === 0) return null;
   return (
     <g>
@@ -80,7 +85,8 @@ const Vase = ({ picked }: { picked: HomeState['picked'] }) => {
   );
 };
 
-const Garden = ({ light }: { light: Light }) => (
+/** The sky with the hills and the lawn, shared by the garden and the field. */
+const Outdoors = ({ light }: { light: Light }) => (
   <>
     <Sky light={light} id="garden-sky" />
     <rect width="800" height="560" fill="url(#garden-sky)" />
@@ -88,17 +94,43 @@ const Garden = ({ light }: { light: Light }) => (
       ? <><path d="M560 34 a34 34 0 1 0 32 50 a28 28 0 0 1 -32 -50 Z" fill="#FFF1B8" /><g fill="#FFF">{[[250, 50], [330, 96], [440, 40], [650, 60], [740, 40], [490, 110]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="3" />)}</g></>
       : <circle cx="540" cy="72" r="34" fill={light === 'evening' ? '#FF9A6B' : '#FFE066'} />}
     <path d="M0 290 Q200 210 420 270 T800 250 V400 H0 Z" fill="#A9DFA8" /><path d="M0 326 Q300 296 800 326 V560 H0 Z" fill="#7FCB86" />
+  </>
+);
+
+const Garden = ({ light }: { light: Light }) => (
+  <>
+    <Outdoors light={light} />
     <path d="M30 334 V190 H184 V334 Z" fill="#FFE3B8" /><path d="M14 198 L107 104 L200 198" fill="#E0647C" stroke="#E0647C" strokeWidth="16" strokeLinejoin="round" />
     <path d="M78 334 V262 a28 28 0 0 1 56 0 V334 Z" fill="#94582F" /><circle cx="122" cy="296" r="4" fill="#FFD75E" /><circle cx="107" cy="172" r="21" fill="#FFF" /><circle cx="107" cy="172" r="15" fill={light === 'night' ? '#FFE99A' : '#BDE8FF'} />
   </>
 );
 
+/** Places in the crate, from the back to the front. */
+const CRATE = [[604, 318], [646, 308], [690, 312], [730, 320], [624, 338], [668, 334], [712, 338]];
+
+/** Behind the vegetable beds: a greenhouse, a scarecrow and the crate with what the child has picked. */
+const Field = ({ light, picked }: { light: Light; picked: HomeState['picked'] }) => (
+  <>
+    <Outdoors light={light} />
+    <path d="M0 420 Q400 396 800 420 V560 H0 Z" fill="#B98556" /><path d="M0 452 Q400 430 800 452 M0 500 Q400 480 800 500" fill="none" stroke="#A06F43" strokeWidth="7" />
+    <path d="M30 350 V226 L122 164 L214 226 V350 Z" fill={light === 'night' ? '#FFE99A' : '#D9F4FF'} stroke="#FFF" strokeWidth="9" strokeLinejoin="round" />
+    <path d="M52 346 q-10 -36 14 -50 q22 14 12 50 Z M164 346 q-12 -44 14 -62 q26 18 14 62 Z" fill="#7ED08A" /><path d="M30 226 H214 M76 196 V350 M168 196 V350 M122 164 V226" stroke="#FFF" strokeWidth="6" /><path d="M96 350 V256 h52 V350 Z" fill="#BDE8FF" stroke="#FFF" strokeWidth="7" /><circle cx="137" cy="306" r="4" fill="#94582F" />
+    <path d="M490 220 V392 M424 268 H556" stroke="#94582F" strokeWidth="9" strokeLinecap="round" /><path d="M426 268 l-14 -9 M426 268 l-16 4 M426 268 l-10 14 M554 268 l14 -9 M554 268 l16 4 M554 268 l10 14" stroke="#F0C24A" strokeWidth="5" strokeLinecap="round" />
+    <path d="M436 254 H544 V282 H524 V346 H456 V282 H436 Z" fill="#59BFEF" stroke="#59BFEF" strokeWidth="6" strokeLinejoin="round" /><path d="M470 306 h22 v22 h-22 Z" fill="#FFD75E" /><path d="M474 254 l16 14 l16 -14" fill="#F2566B" stroke="#F2566B" strokeWidth="6" strokeLinejoin="round" />
+    <circle cx="490" cy="222" r="27" fill="#FCE0A8" /><path d="M448 204 H532 Q524 192 514 192 L506 160 H474 L466 192 Q456 192 448 204 Z" fill="#C98B4B" /><path d="M468 190 H512" stroke="#F2566B" strokeWidth="7" /><g fill="#3B2320"><circle cx="480" cy="219" r="3.4" /><circle cx="500" cy="219" r="3.4" /></g><path d="M487 226 h7 l-3.5 6 Z" fill="#F08A2C" /><path d="M478 235 q12 8 24 0" fill="none" stroke="#3B2320" strokeWidth="3" strokeLinecap="round" />
+    <path d="M582 338 H752 V350 H582 Z" fill="#7A4E2A" />
+    {plantsIn('field').filter(isProduce).filter(id => picked[id]).slice(-CRATE.length).map((id, i) => <g key={id} transform={`translate(${CRATE[i][0] - 28} ${CRATE[i][1] - 28}) scale(0.56)`}>{PRODUCE_ART[id]}</g>)}
+    <path d="M576 348 H758 L748 406 H586 Z" fill="#C98B4B" /><path d="M579 367 H755 M583 387 H751" stroke="#94582F" strokeWidth="4" /><path d="M592 348 V406 M742 348 V406" stroke="#B87A42" strokeWidth="12" />
+  </>
+);
+
 /** What stands in every room from the beginning. */
-const base = (room: Room, light: Light): ReactNode => {
+const base = (room: Room, light: Light, picked: HomeState['picked']): ReactNode => {
   switch (room) {
     case 'living': return <Walls colour="#FFE9CC" floor="#D9A066" plank="#C48A50" />;
     case 'bedroom': return <Walls colour="#D5E6FF" floor="#C9A27A" plank="#B58D64" />;
     case 'garden': return <Garden light={light} />;
+    case 'field': return <Field light={light} picked={picked} />;
   }
 };
 
@@ -132,15 +164,16 @@ export const HomeScene = ({ room, home, preview, now, light, tika, outfit, child
   const bed = room !== 'bedroom' ? null : HOME_ART[things.find(id => id.startsWith('bed-')) ?? ''] ?? PILLOW;
   const time: Time = { hour: now.getHours(), minute: now.getMinutes() };
   const isAsleep = tika.doing === 'sleep';
-  const isDark = room === 'garden' ? light === 'night' : isAsleep;
+  const isOutdoors = room === 'garden' || room === 'field';
+  const isDark = isOutdoors ? light === 'night' : isAsleep;
   const isHere = tika.room === room;
 
   return (
     <div className={`home-scene scene-${room}`}>
       <svg viewBox="0 0 800 560" aria-hidden="true">
-        {base(room, light)}
+        {base(room, light, home.picked)}
         {things.filter(isWall).map(id => <g key={id}>{HOME_ART[id].art}</g>)}
-        {room !== 'garden' && <rect y="392" width="800" height="12" fill="#FFF" opacity="0.8" />}
+        {!isOutdoors && <rect y="392" width="800" height="12" fill="#FFF" opacity="0.8" />}
         {room === 'living' && <><Window x={110} light={light} /><SmallClock x={404} y={112} r={72} time={time} frame="#4F46E5" /></>}
         {room === 'bedroom' && <><Window x={564} light={light} />{bed === PILLOW && PILLOW.art}</>}
         {drawn.map(id => <g key={id} className={id === preview ? 'trying' : ''}>{HOME_ART[id].art}</g>)}

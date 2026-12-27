@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addMinutes, sameFace, toFaceMinutes } from './clockMath';
 import { BACKWARD_PHASE, FIRST_JOURNEY, isValidReview, PHASES, SPEEDRUN_PHASE, WINS_TO_UNLOCK } from './gameEngine';
 import {
-  alarmHint, bloomHint, bloomRequest, buyItem, createAlarm, createBloomTask, FLOWER_IDS, growth, HOME_ITEMS, isHomeOpen, itemsIn,
+  BEDS, isProduce, PLANTS, PLOT_BEDS, alarmHint, bloomHint, bloomRequest, buyItem, createAlarm, createBloomTask, PLANT_IDS, growth, HOME_ITEMS, isHomeOpen, itemsIn,
   pickFlower, ROOMS, setAlarm, solveBloom, sowSeed, tikaNow, toggleItem, wallet,
 } from './home';
 import { ownedGear } from './outfit';
@@ -105,8 +105,26 @@ describe('the garden', () => {
   });
 
   it('writes the durations in the right case', () => {
-    const texts = FLOWER_IDS.map(f => bloomRequest(createBloomTask(sowSeed(withStars(3), 0, f, at(9).getTime()).home.beds[0]!)));
-    expect(texts.map(t => /čez (.*?)\./.exec(t)![1])).toEqual(['30 minut', '45 minut', '1 uro in 30 minut', '2 uri', '3 ure']);
+    const texts = PLANT_IDS.map(flower => bloomRequest(createBloomTask({ flower, sownAt: at(9).getTime(), bloomsAt: at(9, PLANTS[flower].minutes).getTime(), solved: false })));
+    expect(texts.map(t => /čez (.*?)\./.exec(t)![1])).toEqual([
+      '20 minut', '30 minut', '45 minut', '1 uro', '1 uro in 15 minut', '1 uro in 30 minut', '1 uro in 45 minut', '2 uri', '3 ure', '4 ure',
+      '15 minut', '25 minut', '40 minut', '50 minut', '1 uro in 20 minut', '1 uro in 40 minut', '2 uri in 15 minut', '2 uri in 30 minut',
+      '3 ure in 30 minut', '4 ure',
+    ]);
+    expect(texts[10]).toBe('Posejano ob 9:00. Redkvica dozori čez 15 minut. Kdaj bo to?');
+  });
+
+  it('has flowers in the garden, vegetables and fruit in the field', () => {
+    expect(newProgress().home.beds).toHaveLength(BEDS);
+    const noon = at(12).getTime();
+    const rich = withStars(20);
+    for (const id of PLANT_IDS) {
+      expect(PLANTS[id].minutes % 5).toBe(0);
+      expect(sowSeed(rich, 0, id, noon) === rich).toBe(isProduce(id));
+      expect(sowSeed(rich, PLOT_BEDS, id, noon) === rich).toBe(!isProduce(id));
+    }
+    const picked = pickFlower(sowSeed(rich, BEDS - 1, 'carrot', noon), BEDS - 1, at(13).getTime());
+    expect(picked.home.picked).toEqual({ carrot: 1 });
   });
 
   it('can bloom after midnight', () => {
@@ -141,7 +159,8 @@ describe("Tika's day", () => {
     expect(now(at(6, 50))).toMatchObject({ room: 'bedroom', doing: 'wake' });
     expect(now(at(7, 15))).toMatchObject({ room: 'living', doing: 'eat' });
     expect(now(at(10))).toMatchObject({ room: 'living', doing: 'read' });
-    expect(now(at(16))).toMatchObject({ room: 'garden' });
+    expect(now(at(15))).toMatchObject({ room: 'garden', doing: 'garden' });
+    expect(now(at(16))).toMatchObject({ room: 'field', doing: 'garden' });
     expect(now(at(19, 45)).text).toContain('20:00');
     expect(now(at(20)).text).toBe('Pššš, Tika spi. Zbudi se ob 6:45.');
   });
