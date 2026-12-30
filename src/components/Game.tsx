@@ -435,7 +435,7 @@ export const Game = ({
         />
       )}
       {tab === 'home' && (
-        <Home profile={profile} onSay={say} onChange={updateProgress} onPlay={playRound} onRoundEnd={endRound} onMap={() => goTo('map')} />
+        <Home profile={profile} onSay={say} onChange={updateProgress} onEarn={earn} onPlay={playRound} onRoundEnd={endRound} onMap={() => goTo('map')} />
       )}
       {tab === 'day' && <MyDay key={dayTab} profile={profile} countdown={countdown} firstTab={dayTab} onSay={say} onEarn={earn} />}
       {tab === 'wardrobe' && <Wardrobe profile={profile} onChange={onOutfitChange} />}

@@ -44,19 +44,30 @@ export const missingFor = (home: HomeState, dish: DishId): ProduceId[] => DISHES
 export const FULL_HEARTS = 5;
 const RAW_HEARTS = 1;
 const DISH_HEARTS = 2;
+/** Raw food alone does not fill her, so that a full tummy always takes a dish and its task with the clock. */
+export const RAW_LIMIT = 3;
+/** Won once a day, when the last heart is filled. */
+export const FULL_STARS = 2;
 export const heartsOn = ({ fed }: Pick<HomeState, 'fed'>, today: string): number => (fed.day === today ? fed.hearts : 0);
 
 const take = (used: HomeState['used'], ids: readonly ProduceId[]): HomeState['used'] =>
   ids.reduce((sum, id) => ({ ...sum, [id]: (sum[id] ?? 0) + 1 }), used);
 
-const eat = (home: HomeState, hearts: number, today: string): HomeState =>
-  ({ ...home, fed: { day: today, hearts: Math.min(FULL_HEARTS, heartsOn(home, today) + hearts) } });
+const eat = (progress: Progress, home: HomeState, hearts: number, limit: number, today: string): Progress => {
+  const before = heartsOn(home, today);
+  const after = Math.max(before, Math.min(limit, before + hearts));
+  return {
+    ...progress,
+    score: progress.score + (before < FULL_HEARTS && after === FULL_HEARTS ? FULL_STARS : 0),
+    home: { ...home, fed: { day: today, hearts: after } },
+  };
+};
 
 /** Tika eats one thing from the crate, just as it is. */
 export const feed = (progress: Progress, id: ProduceId, today: string): Progress => {
   const { home } = progress;
   if (!isProduce(id) || inStock(home, id) === 0) return progress;
-  return { ...progress, home: eat({ ...home, used: take(home.used, [id]) }, RAW_HEARTS, today) };
+  return eat(progress, { ...home, used: take(home.used, [id]) }, RAW_HEARTS, RAW_LIMIT, today);
 };
 
 export const freePot = ({ pots }: Pick<HomeState, 'pots'>): number => pots.findIndex(p => !p);
@@ -73,19 +84,16 @@ export const cook = (progress: Progress, pot: number, dish: DishId, now: number)
 /** Food never burns or gets cold, so nothing is lost when the child comes back later. */
 export const isReady = ({ readyAt }: Pot, now: number): boolean => now >= readyAt;
 
-/** Tika eats a dish that is ready and leaves the pot free. */
+/** Once the child has worked out the time, Tika eats a dish that is ready and leaves the pot free. */
 export const serve = (progress: Progress, pot: number, now: number, today: string): Progress => {
   const { home } = progress;
   const cooking = home.pots[pot];
-  if (!cooking || !isReady(cooking, now)) return progress;
-  return {
-    ...progress,
-    home: eat({
-      ...home,
-      pots: home.pots.map((p, i) => (i === pot ? null : p)),
-      served: { ...home.served, [cooking.dish]: (home.served[cooking.dish] ?? 0) + 1 },
-    }, DISH_HEARTS, today),
-  };
+  if (!cooking?.solved || !isReady(cooking, now)) return progress;
+  return eat(progress, {
+    ...home,
+    pots: home.pots.map((p, i) => (i === pot ? null : p)),
+    served: { ...home.served, [cooking.dish]: (home.served[cooking.dish] ?? 0) + 1 },
+  }, DISH_HEARTS, FULL_HEARTS, today);
 };
 
 export interface DishTask {

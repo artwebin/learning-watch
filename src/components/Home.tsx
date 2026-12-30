@@ -5,7 +5,7 @@ import {
   buyItem, growth, HOME_ITEMS, inKitchen, isAlarmSet, isHomeOpen, isProduce, itemsIn, lightAt, pickFlower, PLANTS, plantsIn, PLOT_BEDS, plotOf, ROOMS, SEED_PRICE, sowSeed,
   stagesDone, tikaNow, timeOf, toggleItem, wallet, willBloom, type PlantId, type HomeItem, type ProduceId, type Room,
 } from '../engine/home';
-import { capital, cook, DISH_IDS, DISHES, feed, freePot, FULL_HEARTS, heartsOn, isReady, missingFor, serve, type DishId } from '../engine/kitchen';
+import { capital, cook, DISH_IDS, DISHES, feed, freePot, FULL_HEARTS, FULL_STARS, heartsOn, isReady, missingFor, serve, type DishId } from '../engine/kitchen';
 import { dayKey, type Progress } from '../engine/progress';
 import { durationText, spokenTime } from '../engine/slovenianTime';
 import { useNow } from '../hooks/useNow';
@@ -27,6 +27,8 @@ interface Props {
   onSay: (text: string) => void;
   /** Saves something that wins nothing. */
   onChange: (update: Update) => void;
+  /** Saves what wins stars, and shows at once what they bring. */
+  onEarn: (update: Update) => void;
   /** Saves a solved task; the celebration waits for onRoundEnd. */
   onPlay: (update: Update) => void;
   onRoundEnd: () => void;
@@ -68,7 +70,7 @@ const ClosedHome = ({ profile, onMap }: Props) => {
   );
 };
 
-const OpenHome = ({ profile, onSay, onChange, onPlay, onRoundEnd }: Props) => {
+const OpenHome = ({ profile, onSay, onChange, onEarn, onPlay, onRoundEnd }: Props) => {
   const { progress, outfit } = profile;
   const { home } = progress;
   const now = useNow(5000);
@@ -177,14 +179,19 @@ const OpenHome = ({ profile, onSay, onChange, onPlay, onRoundEnd }: Props) => {
   const isAsleep = tika.doing === 'sleep';
   /** Tika eats: shows it, and thanks the child. */
   const eat = (art: ReactNode, name: string, update: Update) => {
-    const becomesFull = heartsOn(home, today) < FULL_HEARTS && heartsOn(update(progress).home, today) === FULL_HEARTS;
+    const before = heartsOn(home, today);
+    const after = heartsOn(update(progress).home, today);
+    const becomesFull = before < FULL_HEARTS && after === FULL_HEARTS;
     clear();
-    onChange(update);
+    if (becomesFull) onEarn(update);
+    else onChange(update);
     setMeal({ art });
     showRoom();
     if (becomesFull) audio.playLevelUp();
     else audio.playSuccess();
-    tell(`Njam, ${name}! ${becomesFull ? 'Trebušček je poln srčkov, hvala!' : 'Hvala!'}`);
+    tell(`Njam, ${name}! ${
+      becomesFull ? `Trebušček je poln srčkov! Za to dobiš ${FULL_STARS} zvezdici.` : before === after && after < FULL_HEARTS ? 'Za več srčkov mi kaj skuhaj!' : 'Hvala!'
+    }`);
   };
 
   const feedTika = (id: ProduceId) => {
@@ -218,11 +225,11 @@ const OpenHome = ({ profile, onSay, onChange, onPlay, onRoundEnd }: Props) => {
       return;
     }
     const { name } = DISHES[cooking.dish];
-    if (isReady(cooking, now.getTime())) {
+    if (!cooking.solved) {
+      setTask({ pot: index });
+    } else if (isReady(cooking, now.getTime())) {
       if (isAsleep) tell(tika.text);
       else eat(DISH_ART[cooking.dish], name, p => serve(p, index, now.getTime(), today));
-    } else if (!cooking.solved) {
-      setTask({ pot: index });
     } else {
       tell(`${capital(name)}: pripravljeno ob ${formatTime(timeOf(cooking.readyAt))}. ${timeLeft(cooking.readyAt)}`);
     }
@@ -258,7 +265,7 @@ const OpenHome = ({ profile, onSay, onChange, onPlay, onRoundEnd }: Props) => {
             )}
             {room === 'bedroom' && <button type="button" className="spot-btn night-clock" aria-label="Tikina budilka" onClick={touchAlarm} />}
             {room === 'kitchen' && home.pots.map((cooking, i) => {
-              const ready = cooking && isReady(cooking, now.getTime());
+              const ready = cooking?.solved && isReady(cooking, now.getTime());
               return (
                 <button
                   type="button"

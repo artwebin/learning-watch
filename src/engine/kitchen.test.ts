@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { inKitchen, plantsIn, tikaNow } from './home';
-import { cook, createDishTask, DISH_IDS, DISHES, dishHint, dishRequest, feed, freePot, FULL_HEARTS, heartsOn, inStock, isReady, missingFor, serve, solveDish } from './kitchen';
+import { cook, createDishTask, DISH_IDS, DISHES, dishHint, dishRequest, feed, freePot, FULL_HEARTS, FULL_STARS, heartsOn, inStock, isReady, missingFor, RAW_LIMIT, serve, solveDish } from './kitchen';
 import { newProgress, type HomeState, type Progress } from './progress';
 
 const at = (hour: number, minute = 0) => new Date(2026, 2, 10, hour, minute);
@@ -18,11 +18,18 @@ describe('feeding', () => {
     expect(feed(empty, 'carrot', today)).toBe(empty);
   });
 
-  it('fills the hearts of one day only', () => {
-    let p = withCrate({ radish: 9 });
-    for (let i = 0; i < 7; i++) p = feed(p, 'radish', today);
-    expect(heartsOn(p.home, today)).toBe(FULL_HEARTS);
-    expect(inStock(p.home, 'radish')).toBe(2);
+  it('fills some hearts with raw food, and the last ones with a dish, for stars once a day', () => {
+    let p = withCrate({ radish: 9, corn: 2 });
+    for (let i = 0; i < 5; i++) p = feed(p, 'radish', today);
+    expect(heartsOn(p.home, today)).toBe(RAW_LIMIT);
+    expect(p.score).toBe(50);
+    for (let i = 0; i < 2; i++) {
+      p = serve(solveDish(cook(p, 0, 'corn-cob', ms(9)), 0), 0, ms(10), today);
+      expect(heartsOn(p.home, today)).toBe(FULL_HEARTS);
+      expect(p.score).toBe(50 + FULL_STARS);
+    }
+    expect(feed(p, 'radish', today).home.fed.hearts).toBe(FULL_HEARTS);
+    expect(inStock(p.home, 'radish')).toBe(4);
     expect(heartsOn(p.home, '2026-03-11')).toBe(0);
     expect(heartsOn(feed(p, 'radish', '2026-03-11').home, '2026-03-11')).toBe(1);
   });
@@ -45,12 +52,14 @@ describe('cooking', () => {
     expect(freePot(cook(cooking, 1, 'corn-cob', ms(17, 22)).home)).toBe(-1);
   });
 
-  it('is ready at the right time and waits for the child', () => {
+  it('is ready at the right time and waits for the child, who first works out the time', () => {
     const pot = cooking.home.pots[0]!;
+    const solved = solveDish(cooking, 0);
+    expect(serve(cooking, 0, ms(23), today)).toBe(cooking);
     expect(pot).toMatchObject({ startedAt: ms(17, 20), readyAt: ms(17, 40) });
     expect(isReady(pot, ms(17, 39))).toBe(false);
-    expect(serve(cooking, 0, ms(17, 39), today)).toBe(cooking);
-    const served = serve(cooking, 0, ms(23), today);
+    expect(serve(solved, 0, ms(17, 39), today)).toBe(solved);
+    const served = serve(solved, 0, ms(23), today);
     expect(served.home).toMatchObject({ pots: [null, null], served: { 'veggie-soup': 1 }, fed: { day: today, hearts: 2 } });
   });
 

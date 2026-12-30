@@ -1,7 +1,8 @@
 import { plantsIn, isProduce, PLANTS, type ProduceId } from '../engine/home';
-import { DISH_IDS, DISHES, FULL_HEARTS, inStock, missingFor, type DishId } from '../engine/kitchen';
+import { DISH_IDS, DISHES, FULL_HEARTS, FULL_STARS, inStock, missingFor, type DishId } from '../engine/kitchen';
 import type { HomeState } from '../engine/progress';
 import { durationText } from '../engine/slovenianTime';
+import { Icon } from './art/icons';
 import { DISH_ART, HEART } from './dishArt';
 import { SeedPicture } from './HomeScene';
 
@@ -40,6 +41,7 @@ export const KitchenShelf = ({ home, onFeed, onCook, onField }: Props) => {
         </div>
       )}
       <h3>Skuhaj zanjo</h3>
+      <p className="cook-note">Izberi jed in pravilno nastavi uro za <Icon name="star" />. Za poln trebušček dobiš še {FULL_STARS} <Icon name="star" />.</p>
       {DISH_IDS.map(id => {
         const { name, minutes, needs } = DISHES[id];
         const missing = missingFor(home, id);
