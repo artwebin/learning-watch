@@ -4,7 +4,8 @@ import { DAY_EVENTS, isTimeOfDay, type Routine } from '../engine/routine';
 import {
   CHORE_EMOJI, MAX_CHORE_LABEL, MAX_CHORES, USUAL_CHORES, type Chore,
 } from '../engine/chores';
-import { BEDS, PLANT_IDS, HOME_ITEMS, place, type Plant } from '../engine/home';
+import { BEDS, HOME_ITEMS, isProduce, place, PLANT_IDS, plantsIn, type Plant } from '../engine/home';
+import { DISH_IDS, FULL_HEARTS, POTS, type Pot } from '../engine/kitchen';
 import { FIRST_GEAR, GEAR, type Outfit } from '../engine/outfit';
 import { GAME_KEYS, latestDays, MAX_RECENT, MAX_REVIEW, MISSION_IDS, newProgress, openAfterSpeedrun, type Progress } from '../engine/progress';
 
@@ -139,9 +140,20 @@ const parsePlant = (raw: unknown): Plant | null => {
   return { flower, sownAt: toCount(raw.sownAt), bloomsAt: toCount(raw.bloomsAt), solved: raw.solved === true };
 };
 
+const parsePot = (raw: unknown): Pot | null => {
+  const dish = isRecord(raw) && DISH_IDS.find(d => d === raw.dish);
+  if (!isRecord(raw) || !dish || !toCount(raw.startedAt) || !toCount(raw.readyAt)) return null;
+  return { dish, startedAt: toCount(raw.startedAt), readyAt: toCount(raw.readyAt), solved: raw.solved === true };
+};
+
+/** Only the counts that are above zero. */
+const parseCounts = <T extends string>(ids: readonly T[], raw: unknown): Partial<Record<T, number>> =>
+  Object.fromEntries(ids.map(id => [id, isRecord(raw) ? toCount(raw[id]) : 0] as const).filter(([, count]) => count > 0)) as Partial<Record<T, number>>;
+
 const parseHome = (raw: unknown): Progress['home'] => {
   if (!isRecord(raw)) return newProgress().home;
-  const { alarm, picked } = raw;
+  const { alarm, fed } = raw;
+  const pots: unknown[] = Array.isArray(raw.pots) ? raw.pots : [];
   const beds: unknown[] = Array.isArray(raw.beds) ? raw.beds : [];
   const bought = textsIn(raw.owned);
   const owned = HOME_ITEMS.filter(i => bought.includes(i.id)).map(i => i.id);
@@ -154,9 +166,11 @@ const parseHome = (raw: unknown): Progress['home'] => {
       return item ? place(shown, item) : shown;
     }, []),
     beds: Array.from({ length: BEDS }, (_, i) => parsePlant(beds[i])),
-    picked: Object.fromEntries(
-      PLANT_IDS.map(f => [f, isRecord(picked) ? toCount(picked[f]) : 0] as const).filter(([, count]) => count > 0),
-    ),
+    picked: parseCounts(PLANT_IDS, raw.picked),
+    used: parseCounts(plantsIn('field').filter(isProduce), raw.used),
+    pots: Array.from({ length: POTS }, (_, i) => parsePot(pots[i])),
+    served: parseCounts(DISH_IDS, raw.served),
+    fed: isRecord(fed) && typeof fed.day === 'string' ? { day: fed.day, hearts: Math.min(FULL_HEARTS, toCount(fed.hearts)) } : { day: '', hearts: 0 },
     alarm: isRecord(alarm) && typeof alarm.day === 'string' && alarmTime && isTimeOfDay(alarmTime)
       ? { day: alarm.day, ...alarmTime } : null,
   };

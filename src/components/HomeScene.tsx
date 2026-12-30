@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import { HOME_ITEMS, isProduce, plantsIn, type Doing, type FlowerId, type Growth, type PlantId, type Light, type Room, type TikaNow } from '../engine/home';
+import { inStock } from '../engine/kitchen';
 import type { HomeState } from '../engine/progress';
 import { hourHandAngle, minuteHandAngle, type Time } from '../engine/clockMath';
 import type { Outfit } from '../engine/outfit';
+import { HEART } from './dishArt';
 import { FLOWER_ART, HOME_ART, PILLOW } from './homeArt';
 import { CROP_ART, PRODUCE_ART } from './produceArt';
 import { Tika } from './Tika';
@@ -108,8 +110,17 @@ const Garden = ({ light }: { light: Light }) => (
 /** Places in the crate, from the back to the front. */
 const CRATE = [[604, 318], [646, 308], [690, 312], [730, 320], [624, 338], [668, 334], [712, 338]];
 
+/** With what the child has picked and Tika has not eaten yet. */
+const Crate = ({ home }: { home: HomeState }) => (
+  <>
+    <path d="M582 338 H752 V350 H582 Z" fill="#7A4E2A" />
+    {plantsIn('field').filter(isProduce).filter(id => inStock(home, id) > 0).slice(-CRATE.length).map((id, i) => <g key={id} transform={`translate(${CRATE[i][0] - 28} ${CRATE[i][1] - 28}) scale(0.56)`}>{PRODUCE_ART[id]}</g>)}
+    <path d="M576 348 H758 L748 406 H586 Z" fill="#C98B4B" /><path d="M579 367 H755 M583 387 H751" stroke="#94582F" strokeWidth="4" /><path d="M592 348 V406 M742 348 V406" stroke="#B87A42" strokeWidth="12" />
+  </>
+);
+
 /** Behind the vegetable beds: a greenhouse, a scarecrow and the crate with what the child has picked. */
-const Field = ({ light, picked }: { light: Light; picked: HomeState['picked'] }) => (
+const Field = ({ light, home }: { light: Light; home: HomeState }) => (
   <>
     <Outdoors light={light} />
     <path d="M0 420 Q400 396 800 420 V560 H0 Z" fill="#B98556" /><path d="M0 452 Q400 430 800 452 M0 500 Q400 480 800 500" fill="none" stroke="#A06F43" strokeWidth="7" />
@@ -118,25 +129,54 @@ const Field = ({ light, picked }: { light: Light; picked: HomeState['picked'] })
     <path d="M490 220 V392 M424 268 H556" stroke="#94582F" strokeWidth="9" strokeLinecap="round" /><path d="M426 268 l-14 -9 M426 268 l-16 4 M426 268 l-10 14 M554 268 l14 -9 M554 268 l16 4 M554 268 l10 14" stroke="#F0C24A" strokeWidth="5" strokeLinecap="round" />
     <path d="M436 254 H544 V282 H524 V346 H456 V282 H436 Z" fill="#59BFEF" stroke="#59BFEF" strokeWidth="6" strokeLinejoin="round" /><path d="M470 306 h22 v22 h-22 Z" fill="#FFD75E" /><path d="M474 254 l16 14 l16 -14" fill="#F2566B" stroke="#F2566B" strokeWidth="6" strokeLinejoin="round" />
     <circle cx="490" cy="222" r="27" fill="#FCE0A8" /><path d="M448 204 H532 Q524 192 514 192 L506 160 H474 L466 192 Q456 192 448 204 Z" fill="#C98B4B" /><path d="M468 190 H512" stroke="#F2566B" strokeWidth="7" /><g fill="#3B2320"><circle cx="480" cy="219" r="3.4" /><circle cx="500" cy="219" r="3.4" /></g><path d="M487 226 h7 l-3.5 6 Z" fill="#F08A2C" /><path d="M478 235 q12 8 24 0" fill="none" stroke="#3B2320" strokeWidth="3" strokeLinecap="round" />
-    <path d="M582 338 H752 V350 H582 Z" fill="#7A4E2A" />
-    {plantsIn('field').filter(isProduce).filter(id => picked[id]).slice(-CRATE.length).map((id, i) => <g key={id} transform={`translate(${CRATE[i][0] - 28} ${CRATE[i][1] - 28}) scale(0.56)`}>{PRODUCE_ART[id]}</g>)}
-    <path d="M576 348 H758 L748 406 H586 Z" fill="#C98B4B" /><path d="M579 367 H755 M583 387 H751" stroke="#94582F" strokeWidth="4" /><path d="M592 348 V406 M742 348 V406" stroke="#B87A42" strokeWidth="12" />
+    <Crate home={home} />
+  </>
+);
+
+/** A fridge and a stove with places for two pots, which are buttons over the picture. */
+const Kitchen = ({ home }: { home: HomeState }) => (
+  <>
+    <Walls colour="#D3F2E7" floor="#E3B27A" plank="#CE995E" />
+    <path d="M0 262 H800 V400 H0 Z" fill="#F3FBF8" /><path d={`M0 308 H800 M0 354 H800 ${Array.from({ length: 13 }, (_, i) => `M${i * 64 + 16} 262 V400`).join(' ')}`} stroke="#CBE7DE" strokeWidth="4" />
+    <rect y="392" width="800" height="12" fill="#FFF" opacity="0.8" />
+    <path d="M412 60 H652 V74 H412 Z" fill="#B87A42" /><path d="M432 74 v16 M632 74 v16" stroke="#94582F" strokeWidth="8" />
+    <path d="M428 60 V26 h30 V60 Z" fill="#F2566B" /><path d="M424 18 h38 v12 h-38 Z" fill="#FFF" /><path d="M474 60 V34 h26 V60 Z" fill="#FFD75E" /><path d="M471 26 h32 v11 h-32 Z" fill="#94582F" />
+    <path d="M524 36 h48 q-2 24 -14 24 h-20 q-12 0 -14 -24 Z" fill="#59BFEF" /><path d="M596 60 V40 h34 V60 Z" fill="#F08A5D" /><path d="M613 40 q-22 -4 -20 -24 q18 4 20 20 q4 -20 22 -20 q0 20 -22 24" fill="#5DB56F" />
+    <path d="M672 128 h112 q10 0 10 10 V436 H662 V138 q0 -10 10 -10 Z" fill="#8FD3F5" /><path d="M662 232 H794" stroke="#5FB4E0" strokeWidth="6" /><path d="M680 172 v36 M680 256 v52" stroke="#FFF" strokeWidth="9" strokeLinecap="round" /><path d="M716 160 h36 v34 h-36 Z" fill="#FFF" /><path d="M724 184 l10 -14 l12 14 Z" fill="#7ED08A" /><circle cx="744" cy="168" r="4" fill="#FFC928" /><path d="M676 436 v8 M780 436 v8" stroke="#4B5E78" strokeWidth="12" />
+    <rect x="392" y="296" width="262" height="140" rx="6" fill="#FFF7EA" /><path d="M380 280 H662 V300 H380 Z" fill="#C98B4B" />
+    <rect x="410" y="334" width="226" height="86" rx="10" fill="#4B5E78" /><rect x="426" y="348" width="194" height="58" rx="8" fill="#2C3950" /><path d="M446 396 l34 -38 M468 396 l34 -38" stroke="#5E7391" strokeWidth="6" strokeLinecap="round" /><g fill="#F2566B"><circle cx="440" cy="317" r="8" /><circle cx="476" cy="317" r="8" /><circle cx="570" cy="317" r="8" /><circle cx="606" cy="317" r="8" /></g>
+    <path d="M420 278 h88 M534 278 h88" stroke="#4B5E78" strokeWidth="9" strokeLinecap="round" />
+    <g transform="translate(-18 142)"><Crate home={home} /></g>
+  </>
+);
+
+/** Tika sits behind it; on it is what she eats. */
+const Table = ({ meal, isMealtime }: { meal?: ReactNode; isMealtime: boolean }) => (
+  <>
+    <path d="M70 490 L58 556 M330 490 L342 556" stroke="#94582F" strokeWidth="14" strokeLinecap="round" /><ellipse cx="200" cy="482" rx="172" ry="34" fill="#94582F" /><ellipse cx="200" cy="474" rx="172" ry="34" fill="#C98B4B" />
+    <ellipse cx="200" cy="474" rx="66" ry="15" fill="#FFF" /><ellipse cx="200" cy="474" rx="46" ry="9" fill="#E3EDFF" /><path d="M292 464 v18 M286 456 v8 q6 6 12 0 v-8" fill="none" stroke="#94A3B8" strokeWidth="4" strokeLinecap="round" />
+    {meal ? (
+      <>
+        <g className="meal"><g transform="translate(162 398) scale(0.76)">{meal}</g></g>
+        <g className="love" fill="#F2566B">{[[96, 330, 0.3], [276, 316, 0.38], [300, 372, 0.24]].map(([x, y, size]) => <g key={x} transform={`translate(${x} ${y}) scale(${size})`}><path d={HEART} /></g>)}</g>
+      </>
+    ) : isMealtime && <><path d="M160 446 h80 q-4 34 -40 34 t-40 -34 Z" fill="#59BFEF" /><ellipse cx="200" cy="446" rx="40" ry="9" fill="#FFF1D6" /><g fill="#F2566B"><circle cx="188" cy="445" r="5" /><circle cx="206" cy="448" r="5" /><circle cx="218" cy="443" r="4" /></g></>}
   </>
 );
 
 /** What stands in every room from the beginning. */
-const base = (room: Room, light: Light, picked: HomeState['picked']): ReactNode => {
+const base = (room: Room, light: Light, home: HomeState): ReactNode => {
   switch (room) {
     case 'living': return <Walls colour="#FFE9CC" floor="#D9A066" plank="#C48A50" />;
     case 'bedroom': return <Walls colour="#D5E6FF" floor="#C9A27A" plank="#B58D64" />;
     case 'garden': return <Garden light={light} />;
-    case 'field': return <Field light={light} picked={picked} />;
+    case 'field': return <Field light={light} home={home} />;
+    case 'kitchen': return <Kitchen home={home} />;
   }
 };
 
 /** What Tika has beside her. */
 const Held = ({ doing }: { doing: Doing }) => {
-  if (doing === 'eat') return <><ellipse cx="520" cy="528" rx="50" ry="10" fill="#1E1B4B" opacity="0.12" /><path d="M480 494 h80 q-4 36 -40 36 t-40 -36 Z" fill="#59BFEF" /><ellipse cx="520" cy="494" rx="40" ry="9" fill="#FFF1D6" /><g fill="#F2566B"><circle cx="508" cy="493" r="5" /><circle cx="526" cy="496" r="5" /><circle cx="538" cy="491" r="4" /></g></>;
   if (doing === 'garden') return <><path d="M322 380 h46 v36 h-46 Z" fill="#6C63FF" /><path d="M368 404 l26 -24" stroke="#6C63FF" strokeWidth="9" strokeLinecap="round" /><path d="M326 380 q18 -28 38 0" fill="none" stroke="#4338CA" strokeWidth="6" /><path className="water" d="M398 384 l4 9 M408 380 l5 12 M392 390 l2 8" stroke="#38BDF8" strokeWidth="4" strokeLinecap="round" /></>;
   return null;
 };
@@ -149,13 +189,15 @@ interface Props {
   now: Date;
   light: Light;
   tika: TikaNow;
+  /** What Tika is eating in the kitchen at this moment. */
+  meal?: ReactNode;
   outfit: Outfit;
   /** Buttons over the picture. */
   children?: ReactNode;
 }
 
 /** One room as it is right now: its things, the real time on the clocks, and Tika if she is there. */
-export const HomeScene = ({ room, home, preview, now, light, tika, outfit, children }: Props) => {
+export const HomeScene = ({ room, home, preview, now, light, tika, meal, outfit, children }: Props) => {
   const spotOf = (id: string) => HOME_ITEMS.find(i => i.id === id)!.spot;
   const isShown = (id: string) => (preview && spotOf(preview) === spotOf(id) ? id === preview : home.shown.includes(id));
   const things = Object.keys(HOME_ART).filter(id => spotOf(id).startsWith(room) && isShown(id));
@@ -171,10 +213,11 @@ export const HomeScene = ({ room, home, preview, now, light, tika, outfit, child
   return (
     <div className={`home-scene scene-${room}`}>
       <svg viewBox="0 0 800 560" aria-hidden="true">
-        {base(room, light, home.picked)}
+        {base(room, light, home)}
         {things.filter(isWall).map(id => <g key={id}>{HOME_ART[id].art}</g>)}
-        {!isOutdoors && <rect y="392" width="800" height="12" fill="#FFF" opacity="0.8" />}
+        {!isOutdoors && room !== 'kitchen' && <rect y="392" width="800" height="12" fill="#FFF" opacity="0.8" />}
         {room === 'living' && <><Window x={110} light={light} /><SmallClock x={404} y={112} r={72} time={time} frame="#4F46E5" /></>}
+        {room === 'kitchen' && <><Window x={30} light={light} /><SmallClock x={302} y={122} r={62} time={time} frame="#F08A5D" /></>}
         {room === 'bedroom' && <><Window x={564} light={light} />{bed === PILLOW && PILLOW.art}</>}
         {drawn.map(id => <g key={id} className={id === preview ? 'trying' : ''}>{HOME_ART[id].art}</g>)}
         {room === 'living' && <Vase picked={home.picked} />}
@@ -190,11 +233,12 @@ export const HomeScene = ({ room, home, preview, now, light, tika, outfit, child
         <div className={`home-tika tika-${room} ${isAsleep ? 'asleep' : ''}`}>
           <Tika
             outfit={isAsleep ? { color: outfit.color, head: 'nightcap' } : tika.doing === 'read' ? { ...outfit, hold: 'book' } : { ...outfit, scene: undefined }}
-            mood={isAsleep ? 'sleep' : 'idle'}
+            mood={isAsleep ? 'sleep' : meal ? 'happy' : 'idle'}
           />
         </div>
       )}
       <svg viewBox="0 0 800 560" aria-hidden="true">
+        {room === 'kitchen' && <Table meal={meal} isMealtime={isHere && tika.doing === 'eat'} />}
         {isHere && !isAsleep && <Held doing={tika.doing} />}
         {bed?.front}
         {isDark && <rect width="800" height="560" fill="#1B1950" opacity="0.32" />}

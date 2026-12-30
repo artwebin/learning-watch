@@ -1,19 +1,23 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { audio } from '../engine/audioEngine';
 import { FIRST_JOURNEY, formatTime } from '../engine/gameEngine';
 import {
-  buyItem, growth, HOME_ITEMS, isAlarmSet, isHomeOpen, isProduce, itemsIn, lightAt, pickFlower, PLANTS, plantsIn, PLOT_BEDS, plotOf, ROOMS, SEED_PRICE, sowSeed,
-  stagesDone, tikaNow, timeOf, toggleItem, wallet, willBloom, type PlantId, type HomeItem, type Room,
+  buyItem, growth, HOME_ITEMS, inKitchen, isAlarmSet, isHomeOpen, isProduce, itemsIn, lightAt, pickFlower, PLANTS, plantsIn, PLOT_BEDS, plotOf, ROOMS, SEED_PRICE, sowSeed,
+  stagesDone, tikaNow, timeOf, toggleItem, wallet, willBloom, type PlantId, type HomeItem, type ProduceId, type Room,
 } from '../engine/home';
+import { capital, cook, DISH_IDS, DISHES, feed, freePot, FULL_HEARTS, heartsOn, isReady, missingFor, serve, type DishId } from '../engine/kitchen';
 import { dayKey, type Progress } from '../engine/progress';
 import { durationText, spokenTime } from '../engine/slovenianTime';
 import { useNow } from '../hooks/useNow';
 import type { Profile } from '../lib/profiles';
 import { Icon } from './art/icons';
 import { Scenery } from './art/Scenery';
+import { DISH_ART, POT_ART } from './dishArt';
 import { TikaSays } from './GuidePanel';
 import { Flower, HomeScene, ItemPicture, SeedPicture } from './HomeScene';
-import { AlarmScreen, BloomScreen } from './HomeTasks';
+import { AlarmScreen, BloomScreen, DishScreen } from './HomeTasks';
+import { Hearts, KitchenShelf } from './KitchenShelf';
+import { PRODUCE_ART } from './produceArt';
 import { BigButton, HubScreen } from './ui';
 
 type Update = (progress: Progress) => Progress;
@@ -29,10 +33,12 @@ interface Props {
   onMap: () => void;
 }
 
-const ROOM_NAMES: Record<Room, string> = { living: 'Dnevna soba', bedroom: 'Spalnica', garden: 'Vrt', field: 'Njiva' };
+const ROOM_NAMES: Record<Room, string> = { living: 'Dnevna soba', kitchen: 'Kuhinja', bedroom: 'Spalnica', garden: 'Vrt', field: 'Njiva' };
 
-/** The child is setting the alarm, or working out when the flower in this bed blooms. */
-type OpenTask = 'alarm' | number | null;
+/** The child is setting the alarm, or working out when the plant in this bed or the dish in this pot is ready. */
+type OpenTask = 'alarm' | { bed: number } | { pot: number } | null;
+
+const MEAL_MS = 2800;
 
 /** Tika's house: the child furnishes it with stars, and everything in it follows the real time. */
 export const Home = (props: Props) =>
@@ -67,16 +73,24 @@ const OpenHome = ({ profile, onSay, onChange, onPlay, onRoundEnd }: Props) => {
   const { home } = progress;
   const now = useNow(5000);
   const today = dayKey(now);
-  const tika = tikaNow(now, profile.routine, progress, today);
+  const tikaByClock = tikaNow(now, profile.routine, progress, today);
   const stars = wallet(progress);
 
-  const [room, setRoom] = useState<Room>(tika.room);
+  const [room, setRoom] = useState<Room>(tikaByClock.room);
+  const tika = room === 'kitchen' ? inKitchen(tikaByClock) : tikaByClock;
   /** From the shop, seen in the room before it is bought. */
   const [tried, setTried] = useState<HomeItem | null>(null);
   /** The empty bed that waits for a seed. */
   const [bed, setBed] = useState<number | null>(null);
   const [task, setTask] = useState<OpenTask>(null);
   const [message, setMessage] = useState('');
+  /** What Tika is eating at this moment. */
+  const [meal, setMeal] = useState<{ art: ReactNode } | null>(null);
+  useEffect(() => {
+    if (!meal) return;
+    const timer = setTimeout(() => setMeal(null), MEAL_MS);
+    return () => clearTimeout(timer);
+  }, [meal]);
 
   /** On low screens the picture may have scrolled away while the child looked through the shop. */
   const stage = useRef<HTMLDivElement>(null);
@@ -97,10 +111,16 @@ const OpenHome = ({ profile, onSay, onChange, onPlay, onRoundEnd }: Props) => {
     setTask(null);
     if (solved && task === 'alarm') setMessage('Hvala! Zdaj lahko mirno spim.');
   };
-  const plant = typeof task === 'number' ? home.beds[task] : null;
   const taskProps = { profile, onSay, onPlay, onClose: closeTask };
   if (task === 'alarm') return <AlarmScreen {...taskProps} />;
-  if (typeof task === 'number' && plant) return <BloomScreen {...taskProps} plant={plant} bed={task} />;
+  if (task && 'bed' in task) {
+    const plant = home.beds[task.bed];
+    if (plant) return <BloomScreen {...taskProps} plant={plant} bed={task.bed} />;
+  }
+  if (task && 'pot' in task) {
+    const cooking = home.pots[task.pot];
+    if (cooking) return <DishScreen {...taskProps} cooking={cooking} pot={task.pot} />;
+  }
 
   const choose = (item: HomeItem) => {
     setBed(null);
@@ -129,8 +149,10 @@ const OpenHome = ({ profile, onSay, onChange, onPlay, onRoundEnd }: Props) => {
     onChange(p => sowSeed(p, bed, flower, moment));
     audio.playStep();
     clear();
-    setTask(bed);
+    setTask({ bed });
   };
+
+  const timeLeft = (moment: number) => `Do takrat: ${durationText(Math.max(1, Math.ceil((moment - now.getTime()) / 60_000)))}.`;
 
   const touchBed = (index: number) => {
     const plant = home.beds[index];
@@ -144,12 +166,65 @@ const OpenHome = ({ profile, onSay, onChange, onPlay, onRoundEnd }: Props) => {
     if (growth(plant, now.getTime()) === 'bloom') {
       onChange(p => pickFlower(p, index, now.getTime()));
       audio.playSuccess();
-      tell(isProduce(plant.flower) ? `Njam, ${name}! Zdaj je v Tikinem zaboju.` : `Tvoj šopek ima novo rožo: ${name}. V dnevni sobi je že v vazi!`);
+      tell(isProduce(plant.flower) ? `Njam, ${name}! V kuhinji čaka na Tiko.` : `Tvoj šopek ima novo rožo: ${name}. V dnevni sobi je že v vazi!`);
     } else if (!plant.solved) {
-      setTask(index);
+      setTask({ bed: index });
     } else {
-      const left = Math.max(1, Math.ceil((plant.bloomsAt - now.getTime()) / 60_000));
-      tell(`${willBloom(plant.flower)} ob ${formatTime(timeOf(plant.bloomsAt))}. Do takrat: ${durationText(left)}.`);
+      tell(`${willBloom(plant.flower)} ob ${formatTime(timeOf(plant.bloomsAt))}. ${timeLeft(plant.bloomsAt)}`);
+    }
+  };
+
+  const isAsleep = tika.doing === 'sleep';
+  /** Tika eats: shows it, and thanks the child. */
+  const eat = (art: ReactNode, name: string, update: Update) => {
+    const becomesFull = heartsOn(home, today) < FULL_HEARTS && heartsOn(update(progress).home, today) === FULL_HEARTS;
+    clear();
+    onChange(update);
+    setMeal({ art });
+    showRoom();
+    if (becomesFull) audio.playLevelUp();
+    else audio.playSuccess();
+    tell(`Njam, ${name}! ${becomesFull ? 'Trebušček je poln srčkov, hvala!' : 'Hvala!'}`);
+  };
+
+  const feedTika = (id: ProduceId) => {
+    if (isAsleep) tell(tika.text);
+    else eat(PRODUCE_ART[id], PLANTS[id].name, p => feed(p, id, today));
+  };
+
+  const cookDish = (dish: DishId) => {
+    const { name, needs } = DISHES[dish];
+    const missing = missingFor(home, dish);
+    const pot = freePot(home);
+    clear();
+    showRoom();
+    if (missing.length > 0) {
+      tell(`${capital(name)}: ${needs.map(n => PLANTS[n].name).join(', ')}. Na njivi pridelaj še: ${missing.map(n => PLANTS[n].name).join(', ')}.`);
+    } else if (pot < 0) {
+      tell('Oba lonca sta polna. Počakaj, da bo kaj pripravljeno!');
+    } else {
+      const moment = new Date().getTime();
+      onChange(p => cook(p, pot, dish, moment));
+      audio.playStep();
+      setTask({ pot });
+    }
+  };
+
+  const touchPot = (index: number) => {
+    const cooking = home.pots[index];
+    clear();
+    if (!cooking) {
+      tell('Ta lonec je prazen. Izberi jed za Tiko!');
+      return;
+    }
+    const { name } = DISHES[cooking.dish];
+    if (isReady(cooking, now.getTime())) {
+      if (isAsleep) tell(tika.text);
+      else eat(DISH_ART[cooking.dish], name, p => serve(p, index, now.getTime(), today));
+    } else if (!cooking.solved) {
+      setTask({ pot: index });
+    } else {
+      tell(`${capital(name)}: pripravljeno ob ${formatTime(timeOf(cooking.readyAt))}. ${timeLeft(cooking.readyAt)}`);
     }
   };
 
@@ -177,11 +252,26 @@ const OpenHome = ({ profile, onSay, onChange, onPlay, onRoundEnd }: Props) => {
             ))}
           </div>
 
-          <HomeScene room={room} home={home} preview={tried?.id} now={now} light={lightAt(now.getHours())} tika={tika} outfit={outfit}>
-            {room === 'living' && (
-              <button type="button" className="spot-btn wall-clock" aria-label="Koliko je ura?" onClick={() => { clear(); tell(`Ura je ${formatTime(time)}. Rečemo: ${spokenTime(time)}.`); }} />
+          <HomeScene room={room} home={home} preview={tried?.id} now={now} light={lightAt(now.getHours())} tika={tika} meal={meal?.art} outfit={outfit}>
+            {(room === 'living' || room === 'kitchen') && (
+              <button type="button" className={`spot-btn ${room === 'living' ? 'wall-clock' : 'stove-clock'}`} aria-label="Koliko je ura?" onClick={() => { clear(); tell(`Ura je ${formatTime(time)}. Rečemo: ${spokenTime(time)}.`); }} />
             )}
             {room === 'bedroom' && <button type="button" className="spot-btn night-clock" aria-label="Tikina budilka" onClick={touchAlarm} />}
+            {room === 'kitchen' && home.pots.map((cooking, i) => {
+              const ready = cooking && isReady(cooking, now.getTime());
+              return (
+                <button
+                  type="button"
+                  key={i}
+                  className={`pot pot-${i} ${ready ? 'ready' : ''}`}
+                  aria-label={!cooking ? `Lonec ${i + 1}: prazen` : `Lonec ${i + 1}: ${DISHES[cooking.dish].name}${ready ? ', pripravljeno' : ', še v pripravi'}`}
+                  onClick={() => touchPot(i)}
+                >
+                  {cooking ? <svg viewBox="0 0 100 100" aria-hidden="true">{ready ? DISH_ART[cooking.dish] : POT_ART}</svg> : <span className="bed-plus" aria-hidden="true">+</span>}
+                  {cooking && !ready && <span className="bed-sign">{cooking.solved ? formatTime(timeOf(cooking.readyAt)) : '?'}</span>}
+                </button>
+              );
+            })}
             {plot && (
               <div className="beds">
                 {home.beds.map((plant, i) => {
@@ -223,8 +313,8 @@ const OpenHome = ({ profile, onSay, onChange, onPlay, onRoundEnd }: Props) => {
 
         <div className="home-shelf">
           <div className="shelf-head">
-            <h2>{bed !== null ? 'Izberi seme' : room === 'field' ? 'Tikin zaboj' : 'Trgovina'}</h2>
-            <span className="wallet">Za nakupe: <strong>{stars}</strong> <Icon name="star" /></span>
+            <h2>{bed !== null ? 'Izberi seme' : room === 'field' ? 'Tikin zaboj' : room === 'kitchen' ? 'Trebušček' : 'Trgovina'}</h2>
+            {room === 'kitchen' ? <Hearts count={heartsOn(home, today)} /> : <span className="wallet">Za nakupe: <strong>{stars}</strong> <Icon name="star" /></span>}
           </div>
           {room === 'garden' && bed === null && <p className="shelf-note">Tapni prazno gredico in posej rožo!</p>}
           {room === 'field' && bed === null && <p className="shelf-note">Tapni prazno gredico in posej zelenjavo ali sadje!</p>}
@@ -241,6 +331,8 @@ const OpenHome = ({ profile, onSay, onChange, onPlay, onRoundEnd }: Props) => {
               ))}
               <button type="button" className="good good-back" onClick={clear}>← Nazaj</button>
             </div>
+          ) : room === 'kitchen' ? (
+            <KitchenShelf home={home} onFeed={feedTika} onCook={cookDish} onField={() => { clear(); setRoom('field'); }} />
           ) : room === 'field' ? (
             <ul className="home-goods">
               {plantsIn('field').map(id => (
@@ -274,7 +366,7 @@ const OpenHome = ({ profile, onSay, onChange, onPlay, onRoundEnd }: Props) => {
             </div>
           )}
           <p className="shelf-count">
-            {plot && (bed !== null || room === 'field')
+            {room === 'kitchen' ? `Skuhane jedi: ${DISH_IDS.filter(id => home.served[id]).length} / ${DISH_IDS.length}` : plot && (bed !== null || room === 'field')
               ? `Pobrane vrste: ${plantsIn(plot).filter(timesPicked).length} / ${plantsIn(plot).length}`
               : `V hišici: ${home.owned.length} / ${HOME_ITEMS.length} stvari`}
           </p>

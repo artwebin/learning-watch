@@ -223,7 +223,8 @@ describe("Tika's house", () => {
     store.profiles[0].progress.home = {
       spent: 28, owned: ['rug-round', 'sofa-red'], shown: ['sofa-red'],
       beds: [null, { flower: 'rose', sownAt: 1000, bloomsAt: 9000, solved: true }, null, null, null, null],
-      picked: { daisy: 2 }, alarm: { day: '2026-03-02', hour: 7, minute: 15 },
+      picked: { daisy: 2, carrot: 3 }, used: { carrot: 1 }, served: { pie: 2 }, fed: { day: '2026-03-01', hearts: 4 },
+      pots: [null, { dish: 'stew', startedAt: 1000, readyAt: 9000, solved: false }], alarm: { day: '2026-03-02', hour: 7, minute: 15 },
     };
     saveStore(store);
     // Older profiles have only the six beds of the garden; the field is added to them.
@@ -235,7 +236,7 @@ describe("Tika's house", () => {
     data.set(STORAGE_KEY, JSON.stringify({ profiles: [
       { id: 'a', name: 'Ana', progress: { score: 60 } },
       { id: 'b', name: 'Bor', progress: { home: {
-        spent: -4, owned: ['cat', 'dragon'], shown: ['table', 'cat', 5], beds: [{ flower: 'weed' }, 3], picked: { rose: 'x' }, alarm: { day: 'x', hour: 99, minute: 0 },
+        spent: -4, owned: ['cat', 'dragon'], shown: ['table', 'cat', 5], beds: [{ flower: 'weed' }, 3], picked: { rose: 'x' }, used: { carrot: -1 }, pots: [{ dish: 'mud' }], served: 7, fed: { day: 3 }, alarm: { day: 'x', hour: 99, minute: 0 },
       } } },
     ] }));
     const [ana, bor] = loadStore().profiles.map(p => p.progress.home);

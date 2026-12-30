@@ -6,8 +6,8 @@ import { DAY_EVENTS, eventTime, type EventId, type Routine } from './routine';
 import { durationText, minutesText, spokenTime } from './slovenianTime';
 
 /** Tika's house: opened after the first journey, furnished with the stars the child has collected. */
-export type Room = 'living' | 'bedroom' | 'garden' | 'field';
-export const ROOMS: readonly Room[] = ['living', 'bedroom', 'garden', 'field'];
+export type Room = 'living' | 'kitchen' | 'bedroom' | 'garden' | 'field';
+export const ROOMS: readonly Room[] = ['living', 'kitchen', 'bedroom', 'garden', 'field'];
 
 export interface HomeItem {
   id: string;
@@ -171,11 +171,13 @@ export type Growth = 'sprout' | 'bud' | 'bloom';
 const MINUTE = 60_000;
 const FIVE_MINUTES = 5 * MINUTE;
 
-/** Counted from the last five minutes, so that the time can be set with the hands. */
+/** Growing and cooking are counted from the last five minutes, so that the time can be set with the hands. */
+export const lastFive = (now: number): number => Math.floor(now / FIVE_MINUTES) * FIVE_MINUTES;
+
 export const sowSeed = (progress: Progress, bed: number, flower: PlantId, now: number): Progress => {
   if (bed < 0 || bed >= BEDS || !plantsIn(plotOf(bed)).includes(flower) || progress.home.beds[bed] || wallet(progress) < SEED_PRICE) return progress;
   const paid = spend(progress, SEED_PRICE);
-  const sownAt = Math.floor(now / FIVE_MINUTES) * FIVE_MINUTES;
+  const sownAt = lastFive(now);
   const plant: Plant = { flower, sownAt, bloomsAt: sownAt + PLANTS[flower].minutes * MINUTE, solved: false };
   return { ...paid, home: { ...paid.home, beds: paid.home.beds.map((b, i) => (i === bed ? plant : b)) } };
 };
@@ -213,7 +215,7 @@ export interface BloomTask {
   plant: Plant;
 }
 
-const setTask = (task: Pick<Task, 'kind' | 'target' | 'start'> & Partial<Task>): Task =>
+export const setTask = (task: Pick<Task, 'kind' | 'target' | 'start'> & Partial<Task>): Task =>
   ({ mode: 'set', options: [], story: '', elapsed: null, scene: null, isReview: false, ...task });
 
 export const createBloomTask = (plant: Plant): BloomTask => {
@@ -290,13 +292,17 @@ export const setAlarm = (progress: Progress, { hour, minute }: Time, today: stri
 
 /* --- What Tika does now --- */
 
-export type Doing = 'sleep' | 'wake' | 'eat' | 'read' | 'garden';
+export type Doing = 'sleep' | 'wake' | 'eat' | 'read' | 'garden' | 'visit';
 
 export interface TikaNow {
   room: Room;
   doing: Doing;
   text: string;
 }
+
+/** Awake, she comes to the kitchen whenever the child opens it, so she can be fed at any time of the day. */
+export const inKitchen = (tika: TikaNow): TikaNow =>
+  tika.doing === 'sleep' || tika.room === 'kitchen' ? tika : { room: 'kitchen', doing: 'visit', text: 'Tika je prišla v kuhinjo. Kaj bo jedla?' };
 
 const inMinutes = ({ hour, minute }: Time) => hour * 60 + minute;
 
@@ -322,12 +328,12 @@ export const tikaNow = (now: Date, routine: Routine, { home }: Pick<Progress, 'h
     return { room: 'bedroom', doing: 'sleep', text: `Pššš, Tika spi. Zbudi se ob ${formatTime(next)}.` };
   }
   if (awake < 20) return { room: 'bedroom', doing: 'wake', text: 'Dobro jutro! Tika je pravkar vstala.' };
-  if (awake < 60) return { room: 'living', doing: 'eat', text: 'Tika zajtrkuje.' };
+  if (awake < 60) return { room: 'kitchen', doing: 'eat', text: 'Tika zajtrkuje.' };
   if (dayLength - awake <= 30) {
     return { room: 'bedroom', doing: 'read', text: `Tika bere pravljico. Spat gre ob ${formatTime(sleeps)}.` };
   }
-  if (since(usualTime(routine, 'lunch')) < 40) return { room: 'living', doing: 'eat', text: 'Tika je pri kosilu.' };
-  if (since(usualTime(routine, 'dinner')) < 40) return { room: 'living', doing: 'eat', text: 'Tika večerja.' };
+  if (since(usualTime(routine, 'lunch')) < 40) return { room: 'kitchen', doing: 'eat', text: 'Tika je pri kosilu.' };
+  if (since(usualTime(routine, 'dinner')) < 40) return { room: 'kitchen', doing: 'eat', text: 'Tika večerja.' };
   const hour = now.getHours();
   if (hour === 16 || hour === 17) return { room: 'field', doing: 'garden', text: 'Tika je na njivi in zaliva zelenjavo.' };
   if (hour === 14 || hour === 15) return { room: 'garden', doing: 'garden', text: 'Tika je na vrtu in zaliva rože.' };

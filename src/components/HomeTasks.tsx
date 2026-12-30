@@ -1,10 +1,13 @@
+import type { ReactNode } from 'react';
 import {
   alarmHint, bloomHint, bloomRequest, createAlarm, createBloomTask, isProduce, setAlarm, solveBloom, type AlarmTask, type BloomTask, type Plant,
 } from '../engine/home';
-import { formatTime } from '../engine/gameEngine';
+import { formatTime, type Task } from '../engine/gameEngine';
+import { createDishTask, dishHint, dishRequest, solveDish, type DishTask, type Pot } from '../engine/kitchen';
 import type { Progress } from '../engine/progress';
 import { useSetRound } from '../hooks/useSetRound';
 import type { Profile } from '../lib/profiles';
+import { DISH_ART, POT_ART } from './dishArt';
 import { Scenery } from './art/Scenery';
 import { TikaSays } from './GuidePanel';
 import { Flower } from './HomeScene';
@@ -48,30 +51,64 @@ export const AlarmScreen = ({ profile, onSay, onPlay, onClose }: TaskProps) => {
   );
 };
 
-/** The child works out when the new flower blooms. */
-export const BloomScreen = ({ profile, plant, bed, onSay, onPlay, onClose }: TaskProps & { plant: Plant; bed: number }) => {
-  const round = useSetRound<BloomTask>({
-    total: 1,
-    create: () => createBloomTask(plant),
-    request: bloomRequest,
-    saved: item => item.task,
-    hint: bloomHint,
-    praise: item => `Tako je! Pridi pogledat ob ${formatTime(item.task.target)}.`,
-    onSolved: p => solveBloom(p, bed),
-  }, { profile, onSay, onPlay, onRoundEnd: () => onClose(true) });
+interface WaitProps<T extends { task: Task }> extends TaskProps {
+  title: string;
+  rules: Parameters<typeof useSetRound<T>>[0];
+  picture: (isRight: boolean) => ReactNode;
+}
+
+/** The child works out when something that takes a while will be done. */
+const WaitScreen = <T extends { task: Task }>({ title, rules, picture, profile, onSay, onPlay, onClose }: WaitProps<T>) => {
+  const round = useSetRound<T>(rules, { profile, onSay, onPlay, onRoundEnd: () => onClose(true) });
   const { item, hint, fails, isRight } = round;
 
   return (
-    <PlayScreen title={isProduce(plant.flower) ? 'Nov pridelek' : 'Nova roža'} className="play-workshop" stars={profile.progress.score} backdrop={<Scenery theme="meadow" />} onBack={() => onClose(isRight)}>
+    <PlayScreen title={title} className="play-workshop" stars={profile.progress.score} backdrop={<Scenery theme="meadow" />} onBack={() => onClose(isRight)}>
       <div className="workshop bloom-task">
         <div className="workshop-guest">
-          <TikaSays outfit={profile.outfit} text={isRight ? hint : bloomRequest(item)} happy={isRight}>
+          <TikaSays outfit={profile.outfit} text={isRight ? hint : rules.request(item)} happy={isRight}>
             {hint && !isRight && <p key={fails} className="bakery-hint guide-miss">{hint}</p>}
           </TikaSays>
-          <div className="oven-place"><Flower flower={plant.flower} growth={isRight ? 'bloom' : 'sprout'} /></div>
+          <div className="oven-place">{picture(isRight)}</div>
         </div>
         <SetClock round={round} label="Preveri" frame="garden-clock" />
       </div>
     </PlayScreen>
   );
 };
+
+/** When does the new plant bloom or ripen? */
+export const BloomScreen = ({ plant, bed, ...props }: TaskProps & { plant: Plant; bed: number }) => (
+  <WaitScreen<BloomTask>
+    {...props}
+    title={isProduce(plant.flower) ? 'Nov pridelek' : 'Nova roža'}
+    picture={isRight => <Flower flower={plant.flower} growth={isRight ? 'bloom' : 'sprout'} />}
+    rules={{
+      total: 1,
+      create: () => createBloomTask(plant),
+      request: bloomRequest,
+      saved: item => item.task,
+      hint: bloomHint,
+      praise: item => `Tako je! Pridi pogledat ob ${formatTime(item.task.target)}.`,
+      onSolved: p => solveBloom(p, bed),
+    }}
+  />
+);
+
+/** When can Tika eat the dish that has just been put in the pot? */
+export const DishScreen = ({ cooking, pot, ...props }: TaskProps & { cooking: Pot; pot: number }) => (
+  <WaitScreen<DishTask>
+    {...props}
+    title="V kuhinji"
+    picture={isRight => <svg className="flower" viewBox="0 0 100 100" aria-hidden="true">{isRight ? DISH_ART[cooking.dish] : POT_ART}</svg>}
+    rules={{
+      total: 1,
+      create: () => createDishTask(cooking),
+      request: dishRequest,
+      saved: item => item.task,
+      hint: dishHint,
+      praise: item => `Tako je! Ob ${formatTime(item.task.target)} bom jedla. Komaj čakam!`,
+      onSolved: p => solveDish(p, pot),
+    }}
+  />
+);

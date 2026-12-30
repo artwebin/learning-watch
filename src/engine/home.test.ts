@@ -157,7 +157,7 @@ describe("Tika's day", () => {
   it('follows the clock', () => {
     expect(now(at(3))).toMatchObject({ room: 'bedroom', doing: 'sleep' });
     expect(now(at(6, 50))).toMatchObject({ room: 'bedroom', doing: 'wake' });
-    expect(now(at(7, 15))).toMatchObject({ room: 'living', doing: 'eat' });
+    expect(now(at(7, 15))).toMatchObject({ room: 'kitchen', doing: 'eat' });
     expect(now(at(10))).toMatchObject({ room: 'living', doing: 'read' });
     expect(now(at(15))).toMatchObject({ room: 'garden', doing: 'garden' });
     expect(now(at(16))).toMatchObject({ room: 'field', doing: 'garden' });

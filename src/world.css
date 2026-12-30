@@ -726,7 +726,7 @@
 .hub-nav .tab-lock .icon { width: 1.5rem; height: 1.5rem; }
 .hub-main .home { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(17rem, 1fr); gap: 1.25rem; max-width: 1500px; overflow: hidden; }
 .home-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; min-width: 0; min-height: 0; container-type: size; }
-.room-tabs { display: grid; grid-template-columns: repeat(4, auto); gap: 0.5rem; width: 100%; }
+.room-tabs { display: grid; grid-template-columns: repeat(5, auto); gap: 0.4rem; width: 100%; }
 .room-tabs button, .home-offer button, .home-task {
   min-height: 48px; padding: 0 0.5rem; border: 3px solid transparent; border-radius: 1rem; background: white; color: var(--text-dark); font: 700 1.15rem 'Baloo 2', sans-serif; cursor: pointer;
 }
@@ -738,6 +738,7 @@
 .home-tika { position: absolute; }
 .home-tika .tika { display: block; width: 100%; height: 100%; }
 .home-tika.tika-living { left: 57%; bottom: 7%; width: 16%; height: 33.5%; }
+.home-tika.tika-kitchen { left: 17%; bottom: 13.5%; width: 16%; height: 33.5%; }
 .home-tika.tika-bedroom { left: 47%; bottom: 7%; width: 16%; height: 33.5%; }
 .home-tika.tika-bedroom.asleep { left: 12%; bottom: 24%; width: 15%; height: 31.4%; }
 .home-tika.tika-garden, .home-tika.tika-field { left: 33.5%; bottom: 25%; width: 14%; height: 29.3%; }
@@ -750,6 +751,7 @@
 
 .spot-btn { position: absolute; border: none; border-radius: 50%; background: none; cursor: pointer; }
 .spot-btn.wall-clock { left: 41.5%; top: 7.2%; width: 18%; aspect-ratio: 1; }
+.spot-btn.stove-clock { left: 30%; top: 10.7%; width: 15.5%; aspect-ratio: 1; }
 .spot-btn.night-clock { left: 45.7%; top: 42%; width: 15%; aspect-ratio: 1; }
 .beds { position: absolute; right: 1.2%; bottom: 1.6%; left: 1.2%; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.8%; height: 24%; }
 .bed { position: relative; min-width: 0; padding: 0; border: none; border-radius: 0.9rem; background: none; cursor: pointer; }
@@ -757,6 +759,14 @@
 .bed .flower { position: absolute; left: 6%; bottom: 18%; width: 88%; height: 125%; }
 .bed.selected { box-shadow: inset 0 0 0 4px #FFD75E; }
 .bed-plus { position: absolute; left: 50%; bottom: 6%; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; margin-left: -0.95rem; border-radius: 50%; background: white; color: #15834A; font: 900 1.5rem/1 'Nunito', sans-serif; }
+.pot { position: absolute; bottom: 50%; width: 14%; aspect-ratio: 1; padding: 0; border: none; background: none; cursor: pointer; }
+.pot-0 { left: 51%; } .pot-1 { left: 65.3%; }
+.pot > svg { display: block; width: 100%; height: 100%; }
+.pot.ready > svg { animation: hop 0.6s ease-in-out infinite alternate; }
+.meal { transform-origin: 200px 474px; animation: eaten 2.8s ease-in forwards; }
+@keyframes eaten { 0% { transform: scale(0.4); } 12%, 45% { transform: scale(1); } 100% { transform: scale(0); } }
+.love { animation: love 2.8s ease-out forwards; }
+@keyframes love { 0%, 20% { opacity: 0; transform: translateY(30px); } 40%, 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-50px); } }
 .bed-sign { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); padding: 0 0.45rem; border: 2px solid #94582F; border-radius: 0.5rem; background: #FFF3DC; color: #5A3314; font: 700 clamp(0.8rem, 2.6cqw, 1.15rem)/1.35 'Baloo 2', sans-serif; }
 
 .home-say, .home-offer { display: flex; align-items: center; justify-content: center; gap: 0.75rem; width: 100%; min-height: 4rem; margin-top: 0.6rem; padding: 0.5rem 1rem; border-radius: 1.25rem; background: #FFF7DC; font-size: 1.15rem; font-weight: 800; line-height: 1.3; }
@@ -787,6 +797,14 @@
 .good-count { position: absolute; top: 0.3rem; right: 0.35rem; padding: 0 0.4rem; border-radius: 100px; background: #ECFDF3; color: #0E5C34; font-weight: 800; }
 .good.crop { list-style: none; cursor: default; }
 .good.crop.missing > svg { filter: grayscale(1); opacity: 0.35; }
+.kitchen-goods h3 { grid-column: 1 / -1; font: 700 1.2rem/1.2 'Baloo 2', sans-serif; }
+.empty-crate { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 0.9rem; border-radius: 1.25rem; background: #FFF7DC; font-weight: 800; }
+.empty-crate p { flex: 1; }
+.needs { display: flex; justify-content: center; gap: 0.2rem; margin-top: auto; }
+.needs svg { display: block; width: 1.7rem; height: 1.7rem; }
+.needs .missing svg { filter: grayscale(1); opacity: 0.35; }
+.tummy { display: flex; gap: 0.15rem; }
+.tummy svg { width: 1.7rem; height: 1.7rem; }
 .good-back { justify-content: center; }
 
 .alarm-clock { background: #F2566B; box-shadow: 0 8px 0 #C22F48; }
@@ -815,7 +833,8 @@
   .hub-nav .tab-lock .icon { width: 1.2rem; height: 1.2rem; }
   .hub-main .home { padding-bottom: 0.5rem; }
   .home-stage { gap: 0.5rem; }
-  .room-tabs button { min-height: 44px; font-size: 1rem; }
+  .room-tabs { gap: 0.25rem; }
+  .room-tabs button { min-height: 44px; padding: 0 0.2rem; font-size: 0.95rem; line-height: 1.1; }
   .home-scene { border-radius: 1.2rem; box-shadow: 0 0 0 4px white; }
   .home-say, .home-offer { min-height: 3.4rem; margin-top: 0.15rem; padding: 0.35rem 0.7rem; gap: 0.5rem; font-size: 0.98rem; }
   .home-offer strong { font-size: 1.1rem; }
@@ -841,11 +860,12 @@
   .hub-main .home { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0.6rem; padding: 0.3rem 0.6rem 0.4rem; }
   .home-stage { gap: 0.3rem; }
   .home-scene { width: min(100cqw - 8px, (100cqh - 6.9rem) * 10 / 7); }
-  .room-tabs button { min-height: 44px; }
+  .room-tabs { gap: 0.25rem; }
+  .room-tabs button { min-height: 44px; padding: 0 0.2rem; font-size: 0.95rem; line-height: 1.1; }
   .home-say, .home-offer { min-height: 3rem; padding: 0.15rem 0.6rem; font-size: 0.9rem; line-height: 1.2; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home-scene .trying, .fire, .pinwheel, .zzz text { animation: none; }
+  .home-scene .trying, .fire, .pinwheel, .zzz text, .pot.ready > svg, .meal, .love { animation: none; }
 }
 
 /* Balloons that stand still, four in a row or two by two */

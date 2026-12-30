@@ -1,5 +1,6 @@
 import { sameFace, type Time } from './clockMath';
-import type { PlantId, Plant } from './home';
+import type { Plant, PlantId, ProduceId } from './home';
+import type { DishId, Pot } from './kitchen';
 import { PHASES, SPEEDRUN_PHASE, WINS_TO_UNLOCK, type Phase, type ReviewItem, type Task } from './gameEngine';
 
 export interface Progress {
@@ -40,7 +41,15 @@ export interface HomeState {
   shown: string[];
   /** The beds of the garden and then of the field; null is an empty one. */
   beds: (Plant | null)[];
+  /** Everything picked so far; what was eaten since then is counted in "used". */
   picked: Partial<Record<PlantId, number>>;
+  used: Partial<Record<ProduceId, number>>;
+  /** What is being made in the kitchen; null is an empty pot. */
+  pots: (Pot | null)[];
+  /** How many times Tika has eaten each dish. */
+  served: Partial<Record<DishId, number>>;
+  /** How full Tika is on this day. */
+  fed: { day: string; hearts: number };
   /** Tika's alarm, set on this day for the next morning. */
   alarm: ({ day: string } & Time) | null;
 }
@@ -88,7 +97,7 @@ export const newProgress = (): Progress => ({
   choreSets: 0,
   calendarWins: 0,
   mission: { day: '', id: 'tasks', count: 0, done: false },
-  home: { spent: 0, owned: [], shown: [], beds: Array<null>(12).fill(null), picked: {}, alarm: null },
+  home: { spent: 0, owned: [], shown: [], beds: Array<null>(12).fill(null), picked: {}, used: {}, pots: [null, null], served: {}, fed: { day: '', hearts: 0 }, alarm: null },
 });
 
 /** Adds one correct answer; on the highest phase it may unlock and enter the next one. */
